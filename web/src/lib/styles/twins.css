@@ -1,0 +1,48 @@
+/* Keep these rules global, not in Twins.svelte's scoped style. twins.js
+   draws the boot copy before any component exists, and the copy must match
+   the live mark's position and size. */
+:is(#nav, #twins-boot).rail {
+	--twins-box: var(--barh);
+	--twins-size: var(--barh);
+}
+:is(#nav, #twins-boot).strip {
+	--twins-box: calc(var(--barh) - 8px);
+	--twins-size: calc(var(--barh) - 12px);
+}
+.twins {
+	position: relative;
+	flex: none;
+	width: var(--twins-box);
+	height: var(--twins-box);
+}
+.twins svg {
+	position: absolute;
+	left: calc((var(--twins-box) - var(--twins-size)) / 2);
+	top: calc((var(--twins-box) - var(--twins-size)) / 2);
+	width: var(--twins-size);
+	height: var(--twins-size);
+	rotate: 45deg;
+}
+.twins .ash {
+	fill: var(--sage);
+}
+.twins .ember {
+	fill: var(--brass);
+}
+.twins .sand {
+	fill: var(--sand);
+}
+
+/* These offsets repeat the padding and borders of .rail and .strip in
+   Rail.svelte; change them together. */
+#twins-boot {
+	position: fixed;
+}
+#twins-boot.rail {
+	top: 10px;
+	left: calc((var(--rail-w) - 1px - var(--twins-box)) / 2);
+}
+#twins-boot.strip {
+	top: calc((var(--barh) - 5px - var(--twins-box)) / 2);
+	left: 10px;
+}

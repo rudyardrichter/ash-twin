@@ -1,0 +1,34 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc d45ec8a09d2cd7ce927aa6497970b2b48f255ed6d744f875370471ab70d22a88 # shrinks to text = "A[a]: /u \"t\"\n"
+cc 5d025f67221637f06debb017ff15597663509170a14aca7fac169e3c2bce0f66 # shrinks to text = "```\r["
+cc ece87bdb9f67d630a88520142eb647b2e942977ef2a6edf6db0796cacbb165fa # shrinks to text = "```\n["
+cc 6e38265832b1bc530ebfebe1cd14b98387dbec3efe657d582c336d4f1335c5a4 # shrinks to text = "-     [\n\n    [a]\n"
+cc 16b9dca405cd36101e8652b2f96e9027d57e83f32402b3a985cefc070d40c25a # shrinks to text = "```[\t[\n"
+cc e1e76bc252687dddca4dae121195e2931bbcc78a141c17e4c4377daa433b2c52 # shrinks to text = "```'\n"
+cc 1bee59ad2838c545bbcddf12e6dfcfb7ff9cf48c1bff23c7acbe817c9688f987 # shrinks to text = "[\n- ```~~~\t~~~\n"
+cc 5f4d4c32fe43d9a7d93e8d2a02c262f2409509c921bc7ec5a0214045a1512f1b # shrinks to text = "# [\t##\n"
+cc f96f3b780a84bbf0baf5200c3f778c4d7e482f8b23ad93716f18dc807e36c6ac # shrinks to text = "[\n```>\t~~~\n"
+cc 2d37295b5c75ebee7fe0ba89b51d7aaef66870e25a964cdf9b9d2f1a1fb72fbe # shrinks to text = "*# \t\n[[\n"
+cc f5453981040a2150a31074e7b81c08c01d34f16a5bc67e238460c43ce00f24c6 # shrinks to text = "![<div>]()\n"
+cc 0189340a7e3834fb5ce658bc8066f8c7a0b12e2a4b075b31ec8c943f4ef8219a # shrinks to text = "`~~~```~~~```~~~```[```\n"
+cc af795a786bf054fabaf2b7b54846fe7aada0bcb2559fe6df12ad5b08258eabb9 # shrinks to text = "```\u{a0}\t[\n"
+cc 19d25737bdd55afa1a3e746c562de7c199dcb425717de7ff417f32cf215425dd # shrinks to text = ">[a]: /u \"t\"\n\t>\n"
+cc 838d3ecd149b38e1b4a5780b0bb19973a02e0ddd575a9a38a04308878234ca2f # shrinks to text = "[a](^2) \n"
+cc dfc2e32122d30a371130b4d5555fc929fbbef63eff994daeec7bddb43a343da1 # shrinks to text = "# # \t#    \n"
+cc 211fe5c6b462470d3b892bbcfd53da6ddc1e35ffc870fba29bf49413d06fc6fa # shrinks to text = "[(]('2) \n"
+cc ac2902324d5feb837d42c1471ee5005a225183107ac934740096c135853597dc # shrinks to text = "``\n    # ``\n"
+cc 83e6650a5abeb868e823cea0327bd2b35fcb514fa4363aaa308e83263d7df24e # shrinks to text = "![](<http://e.com>())\n"
+cc e426cac2bbcf2be600efbf9d9d2adf19a7cfac7e3233389aba25f579e81f4c1f # shrinks to text = "\n```    `\n[\n    `\n"
+cc 7f9cbd3438596d2956390dd5e5f9122a55648c52ff96b2c63e1fbd192a773c3c # shrinks to text = "[a]: /u \"t\"\n*[a]\\[a]: /u \"t\"\n\n"
+cc 1d2b8d32dd1185bbe66faac69be210013db9ece23cb92363b5be6e848ed7cfc7 # shrinks to text = "# !\t\n"
+cc 2a80dc25f71e84674ec4f17c1a4ca8f5c8fec048066a7a07906c3bcae98f6003 # shrinks to text = ">\n\t>\n"
+cc 2721eaf685169299fe46ce98335c310bd2652f12bc76fc80b1c7765f8daebbd6 # shrinks to text = "- ![a]: /u \"t\"\n  <div>\n"
+cc 1b26c0730314a60385a85a906fadfe715fdbf1b142ebbdcdbe7fe054cb5bd73f # shrinks to text = "- [\n  <!-- c -->\n"
+cc ffc6b81bd41c03438c8f24d72899ee07d625d74b2ae94794f599b8043482d375 # shrinks to text = ">[a]: /u \"t\"\n**\n\t>\n"
+cc 4ea4416b2e0c44ed76b5bbc1310fad01e7e88b8e9f868b6f6f2a7d59cc5186d5 # shrinks to text = "31. ```[\t[\n"
+cc 0b465967ad95829f4013632a3fdcb5aea7d22799cd475e8887f6d853358a9547 # shrinks to text = "- ~~~\n    \n"

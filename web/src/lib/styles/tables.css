@@ -1,0 +1,104 @@
+/* Table blocks, shared by the pane (NotePane) and the phone (Md). The style
+   is a pref that prefs.apply() sets as `data-tables` on <html>. Sizes are in em
+   and paddings in px, so type follows the phone's larger body size and cell
+   geometry doesn't. */
+
+.tablewrap {
+	margin: 0 0 12px;
+	/* Without it, .body's overflow-x: clip would cut the table off at the pane
+	   edge. */
+	overflow-x: auto;
+}
+.tablewrap table {
+	border-collapse: collapse;
+	width: 100%;
+	line-height: 1.45;
+}
+.tablewrap th,
+.tablewrap td {
+	padding: 5px 11px;
+	text-align: left;
+	vertical-align: baseline;
+}
+.tablewrap thead th {
+	font-weight: 600;
+	color: var(--ink);
+}
+/* The only alignment rules; md.ts resolves data-align, and `.num` sets none. */
+.tablewrap th[data-align='center'],
+.tablewrap td[data-align='center'] {
+	text-align: center;
+}
+.tablewrap th[data-align='right'],
+.tablewrap td[data-align='right'] {
+	text-align: right;
+}
+
+[data-tables='rules'] .tablewrap thead th {
+	border-bottom: 1px solid var(--hairline);
+}
+[data-tables='rules'] .tablewrap tbody tr + tr > * {
+	border-top: 1px solid var(--hairline);
+}
+
+[data-tables='booktabs'] .tablewrap table {
+	line-height: 1.5;
+	border-top: 1.5px solid var(--ink);
+	border-bottom: 1.5px solid var(--ink);
+}
+[data-tables='booktabs'] .tablewrap th,
+[data-tables='booktabs'] .tablewrap td {
+	padding: 7px 14px;
+}
+[data-tables='booktabs'] .tablewrap thead th {
+	border-bottom: 1px solid var(--hairline);
+}
+
+:is([data-tables='frame'], [data-tables='grid']) .tablewrap {
+	border: 1px solid var(--hairline);
+	border-radius: var(--radius-sm);
+}
+:is([data-tables='frame'], [data-tables='grid']) .tablewrap th,
+:is([data-tables='frame'], [data-tables='grid']) .tablewrap td {
+	padding: 5px 12px;
+}
+:is([data-tables='frame'], [data-tables='grid']) .tablewrap thead th {
+	background: color-mix(in srgb, var(--hairline) 38%, transparent);
+	border-bottom: 1px solid var(--hairline);
+}
+:is([data-tables='frame'], [data-tables='grid']) .tablewrap tbody tr + tr > * {
+	border-top: 1px solid var(--hairline);
+}
+[data-tables='grid'] .tablewrap th:not(:last-child),
+[data-tables='grid'] .tablewrap td:not(:last-child) {
+	border-right: 1px solid var(--hairline);
+}
+
+[data-tables='ledger'] .tablewrap th,
+[data-tables='ledger'] .tablewrap td {
+	padding: 4px 11px;
+}
+[data-tables='ledger'] .tablewrap thead th {
+	font-family: var(--mono);
+	font-size: 0.86em;
+	/* Light --brass fails AA contrast at this size. */
+	color: var(--brass-fill);
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	border-bottom: 1px solid var(--brass);
+}
+[data-tables='ledger'] .tablewrap tbody tr:nth-child(even) {
+	background: color-mix(in srgb, var(--hairline) 22%, transparent);
+}
+[data-tables='ledger'] .tablewrap td.num {
+	font-family: var(--mono);
+	font-size: 0.9em;
+}
+
+/* Must stay last in the file, to beat the per-style paddings at equal
+   specificity. */
+.md .tablewrap th,
+.md .tablewrap td {
+	padding-left: 8px;
+	padding-right: 8px;
+}

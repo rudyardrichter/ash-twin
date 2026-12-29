@@ -1,0 +1,126 @@
+/* Use these design tokens, not raw values. Colors use light-dark(), so dark
+   mode doesn't require code anywhere else. */
+
+:root {
+	color-scheme: light dark;
+
+	/* Chrome type. Note prose should never use these. */
+	--text-xs: calc(0.75rem * var(--ui-scale));
+	--text-sm: calc(0.875rem * var(--ui-scale));
+	--text-base: calc(1rem * var(--ui-scale));
+	--text-xl: calc(1.375rem * var(--ui-scale));
+
+	--space-1: calc(0.25rem * var(--box-scale));
+	--space-2: calc(0.5rem * var(--box-scale));
+	--space-3: calc(0.75rem * var(--box-scale));
+	--space-4: calc(1rem * var(--box-scale));
+	--space-5: calc(1.5rem * var(--box-scale));
+	--space-6: calc(2rem * var(--box-scale));
+	--space-7: calc(3rem * var(--box-scale));
+	--space-8: calc(4rem * var(--box-scale));
+
+	/* sm: a slip, a button, a field. md: a card that floats, and the top of a
+	   folder in the gutter. lg: the top of a phone sheet. A box attached to an
+	   edge has no radius. */
+	--radius-sm: 3px;
+	--radius-md: 6px;
+	--radius-lg: 12px;
+	--radius-full: 999px;
+
+	/* Keep in step with the springs in $lib/motion. */
+	--ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+	--duration-fast: 150ms;
+	--duration-base: 250ms;
+	--duration-slow: 400ms;
+
+	--tap-target: calc(44px * var(--box-scale));
+	--safe-top: env(safe-area-inset-top, 0px);
+	--safe-bottom: env(safe-area-inset-bottom, 0px);
+	--safe-left: env(safe-area-inset-left, 0px);
+	--safe-right: env(safe-area-inset-right, 0px);
+
+	--z-nav: 10;
+	--z-overlay: 100;
+	--z-toast: 1000;
+
+	--ground: light-dark(#f6f2e9, #15171a);
+	--surface: light-dark(#fbf8f1, #1b1e22);
+	--ink: light-dark(#2a2722, #dddad0);
+	--muted: light-dark(#6b6557, #8d9198);
+	--hairline: light-dark(#d8d2c2, #2d3137);
+	--sage: light-dark(#5c6e55, #93a689);
+	--brass: light-dark(#a8763e, #d2a968);
+	--sand: light-dark(#bc9459, #a5855a);
+	/* Brass with 4.5:1 contrast against --surface (AA below 18px); light --brass
+	   has 3.7:1. */
+	--brass-fill: light-dark(color-mix(in srgb, #a8763e 78%, #2a2722), #d2a968);
+	/* Only for live machinery (hint chips, the mode segment), focus, and the
+	   outline of a problem report. */
+	--electric: light-dark(#2447f5, #6b8aff);
+	--bad: light-dark(#b4372a, #ff7a6b);
+	--cursorbg: light-dark(
+		color-mix(in srgb, #d8d2c2 30%, transparent),
+		color-mix(in srgb, #2d3137 55%, transparent)
+	);
+	--well: light-dark(
+		color-mix(in srgb, #d8d2c2 42%, #f6f2e9),
+		color-mix(in srgb, #000 24%, #15171a)
+	);
+	/* Range-selection wash, kept clear of --electric (live machinery) and --sage
+	   (links). */
+	--selectionbg: light-dark(
+		color-mix(in srgb, #3c5a78 20%, transparent),
+		color-mix(in srgb, #7c9bc4 26%, transparent)
+	);
+	--sheet-shadow: light-dark(rgba(42, 39, 34, 0.16), rgba(0, 0, 0, 0.45));
+
+	/* The user picks --serif and --sans, and prefs overrides them inline on
+	   <html>. */
+	--sans: 'IBM Plex Sans', system-ui, sans-serif;
+	--mono: 'IBM Plex Mono', ui-monospace, monospace;
+	--serif: 'Source Serif 4', serif;
+	/* A note's headings and its own title. Each follows --serif until prefs
+	   overrides it inline. */
+	--serif-h: var(--serif);
+	--serif-t: var(--serif);
+	/* This stack must stay MONOS[0] in prefs.svelte.ts, or a cold load paints one
+	   face and prefs then swaps in another. */
+	--mono-edit: 'Fira Code Variable', 'IBM Plex Mono', ui-monospace, monospace;
+	/* Variation axes a face needs pinned. WebKit ignores the @font-face
+	   descriptor, so they must be set on the element. */
+	--mono-edit-vf: normal;
+	/* The size dials, each 1 until prefs sets it inline on <html>. Every sized
+	   rule multiplies by one of them; scripts/check-type-dials.mjs fails a
+	   literal size in web/src that multiplies by none. */
+	--note-scale: 1;
+	--heading-scale: 1;
+	/* Only where a title heads its own note: the pane header, the phone's h1 and
+	   the capture title. A list row or a backlink takes --list-scale, and a
+	   gutter tab --ui-scale. */
+	--title-scale: 1;
+	--list-scale: 1;
+	--ui-scale: 1;
+	/* The phone's note prose is spaced on the space scale, so this also scales
+	   its paragraph margins and list indents. */
+	--box-scale: 1;
+	/* The 16px floor is iOS's zoom-on-focus threshold, which base.css can't
+	   reach inside a contenteditable. */
+	--editor-size-m: max(16px, calc(1.0625rem * var(--note-scale)));
+
+	/* Height of the pane headers and the / bar. */
+	--barh: calc(44px * var(--box-scale));
+	/* The rail's width, border included; railW in state.svelte.ts must match. */
+	--rail-w: calc(var(--barh) + 12px);
+
+	--bullet: '·';
+}
+:root[data-bullets='dash'] {
+	--bullet: '\2013';
+}
+
+/* A finger needs 44px whatever the box dial says; a mouse doesn't. */
+@media (pointer: coarse) {
+	:root {
+		--tap-target: max(44px, calc(44px * var(--box-scale)));
+	}
+}

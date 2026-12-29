@@ -1,0 +1,9 @@
+{
+	"rows": [
+		{ "client": 7, "user": "u-bob", "at": 1793404800 },
+		{ "client": 4294967295, "user": "u-bob", "at": 1793491200 },
+		{ "client": 9007199254740991, "user": "u-bob", "at": 1793577600 },
+		{ "client": 300, "user": "u-cara", "at": 1793404801 }
+	],
+	"frame": "43340205752d626f62030780df94d706ffffffff0f80829ad706ffffffffffffff0f80a59fd70606752d6361726101ac0281df94d706"
+}

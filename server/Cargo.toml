@@ -1,0 +1,38 @@
+[package]
+name = "ashtwin-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow = { workspace = true }
+apert = { workspace = true }
+ashtwin-core = { workspace = true }
+axum = { workspace = true }
+base64 = { workspace = true }
+clap = { workspace = true }
+futures-util = { workspace = true }
+object_store = { workspace = true, features = ["gcp"] }
+rand = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sqlx = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+toml = { workspace = true }
+tower-http = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+yrs = { workspace = true }
+
+[dev-dependencies]
+ashtwin-core = { workspace = true, features = ["test-util"] }
+flate2 = { workspace = true }
+http-body-util = { workspace = true }
+p256 = { workspace = true }
+tempfile = { workspace = true }
+tokio-tungstenite = { workspace = true }
+tower = { workspace = true }

@@ -1,0 +1,16 @@
+/target
+/ashtwin.toml
+.env
+/.ashtwin-server.log
+*.db
+*.db-shm
+*.db-wal
+__pycache__/
+# the dev stack's config, logs and screenshots (scripts/dev)
+/.dev/
+
+# scratch files
+zz*
+# npx runs at the repo root drop caches here; web/ owns the real one
+/node_modules/
+

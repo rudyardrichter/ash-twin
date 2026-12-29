@@ -1,0 +1,293 @@
+[
+  {
+    "name": "a line above dashes",
+    "body": "a\n---\n",
+    "instances": [
+      {
+        "cause": 1,
+        "line": 1
+      }
+    ]
+  },
+  {
+    "name": "a line above equals signs",
+    "body": "a\n===\n",
+    "instances": [
+      {
+        "cause": 1,
+        "line": 1
+      }
+    ]
+  },
+  {
+    "name": "two lines above dashes",
+    "body": "a\nb\n---\n",
+    "instances": [
+      {
+        "cause": 1,
+        "line": 2
+      }
+    ]
+  },
+  {
+    "name": "a bare dash under a line",
+    "body": "a\n-\n",
+    "instances": [
+      {
+        "cause": 1,
+        "line": 1
+      }
+    ]
+  },
+  {
+    "name": "dashes under an item's text",
+    "body": "- a\n  ---\n",
+    "instances": [
+      {
+        "cause": 1,
+        "line": 1
+      }
+    ]
+  },
+  {
+    "name": "dashes in a quote",
+    "body": "> a\n> ---\n",
+    "instances": []
+  },
+  {
+    "name": "dashes after a blank line",
+    "body": "a\n\n---\n",
+    "instances": []
+  },
+  {
+    "name": "dashes after an item",
+    "body": "- a\n---\n",
+    "instances": []
+  },
+  {
+    "name": "a bullet nested 2 spaces under a number",
+    "body": "1. a\n  - b\n",
+    "instances": [
+      {
+        "cause": 2,
+        "line": 1
+      }
+    ]
+  },
+  {
+    "name": "two bullets nested 2 spaces under a number",
+    "body": "1. a\n  - b\n  - c\n",
+    "instances": [
+      {
+        "cause": 2,
+        "line": 1
+      },
+      {
+        "cause": 2,
+        "line": 2
+      }
+    ]
+  },
+  {
+    "name": "a number nested 2 spaces under a number",
+    "body": "1. a\n  2. b\n",
+    "instances": [
+      {
+        "cause": 2,
+        "line": 1
+      }
+    ]
+  },
+  {
+    "name": "a bullet nested 3 spaces under 10.",
+    "body": "10. a\n   - b\n",
+    "instances": [
+      {
+        "cause": 2,
+        "line": 1
+      }
+    ]
+  },
+  {
+    "name": "a grandchild keeps its parent",
+    "body": "1. a\n  - b\n    - c\n",
+    "instances": [
+      {
+        "cause": 2,
+        "line": 1
+      }
+    ]
+  },
+  {
+    "name": "a bullet nested in a nested number",
+    "body": "- a\n  1. b\n    - c\n",
+    "instances": [
+      {
+        "cause": 2,
+        "line": 2
+      }
+    ]
+  },
+  {
+    "name": "a bullet nested 3 spaces under a number",
+    "body": "1. a\n   - b\n",
+    "instances": []
+  },
+  {
+    "name": "a bullet nested 2 spaces under a bullet",
+    "body": "- a\n  - b\n",
+    "instances": []
+  },
+  {
+    "name": "a bullet after a blank line under a number",
+    "body": "1. a\n\n  - b\n",
+    "instances": []
+  },
+  {
+    "name": "a list nested in a quote",
+    "body": "> 1. a\n>   - b\n",
+    "instances": []
+  },
+  {
+    "name": "an empty bullet under an item's text",
+    "body": "- a\n  - \n",
+    "instances": [
+      {
+        "cause": 10,
+        "line": 1
+      }
+    ]
+  },
+  {
+    "name": "an empty number under an item's text",
+    "body": "1. a\n   1. \n",
+    "instances": [
+      {
+        "cause": 10,
+        "line": 1
+      }
+    ]
+  },
+  {
+    "name": "an empty 2. under an item's text",
+    "body": "1. a\n   2. \n",
+    "instances": [
+      {
+        "cause": 10,
+        "line": 1
+      }
+    ]
+  },
+  {
+    "name": "an empty dash under a line",
+    "body": "a\n- \n",
+    "instances": [
+      {
+        "cause": 10,
+        "line": 1
+      }
+    ]
+  },
+  {
+    "name": "an empty star under a line",
+    "body": "a\n* \n",
+    "instances": [
+      {
+        "cause": 10,
+        "line": 1
+      }
+    ]
+  },
+  {
+    "name": "an empty 2. under a line",
+    "body": "a\n2. \n",
+    "instances": []
+  },
+  {
+    "name": "an empty bullet in a quote",
+    "body": "> a\n> - \n",
+    "instances": []
+  },
+  {
+    "name": "an empty bullet after a blank line",
+    "body": "a\n\n- \n",
+    "instances": []
+  },
+  {
+    "name": "an empty task under an item's text",
+    "body": "- a\n  - [ ]\n",
+    "instances": []
+  },
+  {
+    "name": "an empty number after a number md.ts reads as text",
+    "body": "a\n2. b\n3. \n",
+    "instances": []
+  },
+  {
+    "name": "a sub-item under a number md.ts reads as text",
+    "body": "- a\n  b\n2. c\n  - d\n",
+    "instances": []
+  },
+  {
+    "name": "an empty bullet 2 spaces under a number",
+    "body": "1. a\n  - \n",
+    "instances": [
+      {
+        "cause": 10,
+        "line": 1
+      }
+    ]
+  },
+  {
+    "name": "a nested list after a footnote definition's first line",
+    "body": "a[^n]\n\n[^n]: d\n    1. x\n      - y\n",
+    "instances": [
+      {
+        "cause": 2,
+        "line": 4
+      }
+    ]
+  },
+  {
+    "name": "a heading md.ts reads as code after a fence it misreads",
+    "body": "``` js\nx\n```\na\n---\n",
+    "instances": []
+  },
+  {
+    "name": "a numbered sublist 2 spaces under a number",
+    "body": "1. a\n  1. x\n  2. y\n2. b\n",
+    "instances": [
+      {
+        "cause": 2,
+        "line": 1
+      },
+      {
+        "cause": 2,
+        "line": 2
+      }
+    ]
+  },
+  {
+    "name": "list lines inside a fence",
+    "body": "```\n1. a\n  - b\n```\n",
+    "instances": []
+  },
+  {
+    "name": "each cause once",
+    "body": "Title\n---\n\n1. one\n  - nested\n\n- item\n  - \n",
+    "instances": [
+      {
+        "cause": 1,
+        "line": 1
+      },
+      {
+        "cause": 2,
+        "line": 4
+      },
+      {
+        "cause": 10,
+        "line": 7
+      }
+    ]
+  }
+]

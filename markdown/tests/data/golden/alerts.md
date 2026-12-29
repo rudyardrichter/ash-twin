@@ -1,0 +1,5 @@
+> [!NOTE]
+> Useful.
+
+> [!WARNING]
+> Careful.

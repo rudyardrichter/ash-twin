@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<!-- interactive-widget: Android Chrome resizes the layout viewport for the
+		software keyboard. iOS ignores it, and $lib/mobile/keyboard.ts covers iOS. -->
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+		/>
+		<meta name="text-scale" content="scale" />
+		<!-- Here, not in a svelte:head; with ssr off, the browser would request
+		/favicon.ico before hydration, and the app doesn't serve one. -->
+		<link rel="icon" href="%sveltekit.assets%/favicon.svg" />
+		<link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
+		<!-- iOS ignores manifest icons; Add to Home Screen only uses this. -->
+		<link rel="apple-touch-icon" href="%sveltekit.assets%/apple-touch-icon.png" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-title" content="Ash Twin" />
+		<!-- Not black-translucent, which puts white status-bar text on paper. -->
+		<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+		<!-- --ground from tokens.css; media follows the OS, so prefs.apply()
+		overwrites both when the user forces a theme. -->
+		<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f2e9" />
+		<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15171a" />
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover">
+		<!--twins-boot-->
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

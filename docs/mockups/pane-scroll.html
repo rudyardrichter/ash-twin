@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pane Scroll Studio</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;600&family=Source+Serif+4:wght@400;600&display=swap');
+
+:root {
+	--ground: #f6f2e9; --surface: #fbf8f1; --raised: #ffffff;
+	--ink: #2a2722; --muted: #6b6557; --faint: #8f8a7c;
+	--hairline: #d8d2c2; --sage: #5c6e55; --brass: #a8763e; --electric: #2447f5;
+	--cursorbg: rgba(216, 210, 194, .30);
+	--sheet-shadow: rgba(42, 39, 34, .16);
+	--serif: 'Source Serif 4', Georgia, serif;
+	--sans: 'IBM Plex Sans', system-ui, sans-serif;
+	--mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--ground: #1c1b18; --surface: #24221e; --raised: #2c2a25;
+		--ink: #e6e1d3; --muted: #9b9484; --faint: #7c766a;
+		--hairline: #3a372f; --sage: #93a689; --brass: #d2a968; --electric: #6b8aff;
+		--cursorbg: rgba(58, 55, 47, .45);
+		--sheet-shadow: rgba(0, 0, 0, .45);
+	}
+}
+:root[data-theme="dark"] {
+	--ground: #1c1b18; --surface: #24221e; --raised: #2c2a25;
+	--ink: #e6e1d3; --muted: #9b9484; --faint: #7c766a;
+	--hairline: #3a372f; --sage: #93a689; --brass: #d2a968; --electric: #6b8aff;
+	--cursorbg: rgba(58, 55, 47, .45);
+	--sheet-shadow: rgba(0, 0, 0, .45);
+}
+
+* { box-sizing: border-box; }
+/* Chrome turns a horizontal overscroll into history navigation. */
+html, body { overscroll-behavior-x: none; }
+body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); }
+.eyebrow { font: 400 11px var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--muted); margin: 0; }
+code { font: 400 .86em var(--mono); background: color-mix(in srgb, var(--hairline) 40%, transparent); padding: 1px 5px; border-radius: 4px; }
+kbd { font: 400 11px var(--mono); border: 1px solid var(--hairline); border-radius: 3px; padding: 0 5px; background: var(--surface); }
+
+.topline { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: clamp(28px, 5vw, 52px); }
+h1.page { font: 600 clamp(28px, 4.4vw, 42px)/1.1 var(--serif); letter-spacing: -.02em; margin: 18px 0 0; }
+.lede { font-family: var(--serif); font-size: clamp(15.5px, 2vw, 18px); line-height: 1.55; max-width: 66ch; margin: 14px 0 0; }
+.lede .m { color: var(--muted); }
+.theme-toggle { font: 400 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); background: transparent; border: 1px solid var(--hairline); border-radius: 999px; padding: 7px 15px; cursor: pointer; white-space: nowrap; }
+.theme-toggle:hover { color: var(--ink); }
+
+.howto { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 18px 0 0; padding: 0; list-style: none; font: 400 12px var(--mono); color: var(--muted); }
+
+.stage-wrap { padding: 22px clamp(12px, 2.4vw, 28px) 12px; background: var(--ground); }
+@media (min-width: 880px) and (min-height: 700px) {
+	.stage-wrap { position: sticky; top: 0; z-index: 1000; border-bottom: 1px solid var(--hairline); }
+	.trace-col .trace-box { position: sticky; top: calc(var(--stick, 0px) + 16px); z-index: 1; box-shadow: 0 0 0 16px var(--ground); }
+}
+.stage-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 0 auto 10px; font: 400 11.5px var(--mono); color: var(--muted); }
+.stage-bar .presets { display: flex; gap: 6px; flex-wrap: wrap; }
+.stage-bar button { font: 400 11.5px var(--mono); color: var(--muted); background: var(--surface); border: 1px solid var(--hairline); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
+.stage-bar button:hover { color: var(--ink); }
+.stage-bar button.on { color: var(--ink); border-color: var(--brass); box-shadow: inset 0 0 0 1px var(--brass); }
+.stage-bar label { display: inline-flex; align-items: center; gap: 8px; }
+.stage-bar input[type=range] { width: 110px; accent-color: var(--brass); }
+.stage-bar .readout { margin-left: auto; color: var(--faint); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.stage { position: relative; height: clamp(320px, 48vh, 680px); margin: 0 auto; background: var(--ground); border: 1px solid var(--hairline); border-radius: 10px; overflow: hidden; overflow: clip; overscroll-behavior: contain; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.stage .layer { position: absolute; inset: 0; }
+.stage .region { position: absolute; top: 0; bottom: 0; left: 0; overflow: hidden; overflow: clip; z-index: 500; }
+.stage .gcol { position: absolute; top: 0; bottom: 0; left: 0; overflow: hidden; overflow: clip; z-index: 600; }
+
+.pane { position: absolute; top: 0; bottom: 0; left: 0; overflow: hidden; overflow: clip; background: var(--surface); border-right: 1px solid var(--hairline); will-change: transform; }
+.pane .inner { position: absolute; top: 0; bottom: 0; left: 0; display: flex; flex-direction: column; }
+.pane .head { flex: none; height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 20px; border-bottom: 1px solid var(--hairline); cursor: grab; }
+.pane .head:active { cursor: grabbing; }
+.pane .head .title { font: 600 15.5px var(--serif); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pane .head .meta { margin-left: auto; font: 400 11px var(--mono); color: var(--faint); white-space: nowrap; }
+.pane .body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; user-select: text; -webkit-user-select: text; }
+.pane .measure { max-width: 640px; margin: 0 auto; padding: 18px 28px 40px; font: 400 15.5px/1.62 var(--serif); }
+.pane .measure p { margin: 0 0 12px; }
+.pane .measure ul { margin: 0 0 12px; padding-left: 22px; }
+.pane .measure a { color: var(--sage); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--sage) 45%, transparent); text-underline-offset: 2px; }
+.pane .tab { position: absolute; top: 0; left: 0; right: 0; height: 26px; line-height: 25px; padding: 0 10px; font: 400 12.5px var(--serif); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid var(--hairline); cursor: pointer; }
+.pane.focused::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--electric); z-index: 6; }
+.pane.folder { border: 1px solid var(--hairline); border-bottom: 0; border-radius: 6px 6px 0 0; box-shadow: 0 -6px 14px -6px var(--sheet-shadow), inset var(--cast-x, 7px) 0 14px -5px var(--sheet-shadow); }
+.pane.folder.gut-left { --cast-x: -7px; }
+.pane.casts-left { box-shadow: -7px 0 14px -5px var(--sheet-shadow); }
+.pane.casts-right { box-shadow: 7px 0 14px -5px var(--sheet-shadow); }
+.gcol.left { box-shadow: inset -7px 0 14px -9px var(--sheet-shadow); }
+
+.bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; margin-top: 28px; }
+@media (max-width: 880px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+.group { margin-bottom: 20px; }
+.group h3 { font: 400 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--brass); margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--hairline); }
+.row { display: grid; grid-template-columns: 118px minmax(0, 1fr) 72px; align-items: center; gap: 4px 12px; padding: 3px 0; }
+.row .k { font: 400 12px var(--mono); color: var(--ink); }
+.row .v { font: 400 12px var(--mono); color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.row .hint { grid-column: 2 / 4; font-size: 12px; color: var(--faint); line-height: 1.4; margin-top: -2px; }
+.row input[type=range] { width: 100%; accent-color: var(--brass); }
+.row.off { opacity: .42; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--hairline); border-radius: 6px; overflow: hidden; justify-self: start; }
+.seg button { font: 400 11.5px var(--mono); color: var(--muted); background: var(--surface); border: 0; border-right: 1px solid var(--hairline); padding: 3px 9px; cursor: pointer; }
+.seg button:last-child { border-right: 0; }
+.seg button.on { color: var(--ink); background: color-mix(in srgb, var(--brass) 18%, var(--surface)); }
+@media (max-width: 520px) { .row { grid-template-columns: 96px minmax(0, 1fr) 60px; } }
+
+.trace-box { border: 1px solid var(--hairline); border-radius: 8px; background: var(--surface); padding: 10px 12px 8px; }
+.trace-box canvas { width: 100%; height: 190px; display: block; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font: 400 11px var(--mono); color: var(--faint); margin-top: 6px; }
+.legend i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 5px; }
+.stats { font: 400 11.5px var(--mono); color: var(--muted); margin-top: 8px; font-variant-numeric: tabular-nums; }
+.cfg { margin-top: 18px; }
+.cfg-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.cfg-head h3 { font: 400 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--brass); margin: 0 auto 0 0; }
+.cfg-head button { font: 400 11px var(--mono); color: var(--muted); background: var(--surface); border: 1px solid var(--hairline); border-radius: 999px; padding: 3px 11px; cursor: pointer; }
+.cfg pre { margin: 0; tab-size: 2; font: 400 12px/1.5 var(--mono); background: var(--surface); border: 1px solid var(--hairline); border-radius: 8px; padding: 12px 14px; overflow-x: auto; color: var(--ink); }
+.notes { margin: 38px 0 80px; max-width: 74ch; color: var(--muted); font-size: 14.5px; }
+.notes h2 { font: 600 22px var(--serif); color: var(--ink); margin: 0 0 10px; }
+.notes b { color: var(--ink); font-weight: 600; }
+.notes li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+	<div class="topline">
+		<p class="eyebrow">ash-twin · studio · pane scroll</p>
+		<button class="theme-toggle" id="theme">theme: system</button>
+	</div>
+	<h1 class="page">Left-right scrolling across open panes</h1>
+	<p class="lede">The window start becomes a continuous position. The trackpad moves it under your fingers, and a spring settles it when you let go. <span class="m">Every number that shapes the feel is a dial below. Pick a preset, swipe, then change one dial at a time.</span></p>
+	<ul class="howto">
+		<li><kbd>two-finger swipe</kbd> on the stage</li>
+		<li><kbd>shift</kbd> + mouse wheel</li>
+		<li>drag a pane header</li>
+		<li><kbd>h</kbd> <kbd>l</kbd> or arrows: move focus</li>
+		<li>click a folder tab</li>
+	</ul>
+	<p class="lede" style="font-size:14.5px;margin-top:12px;color:var(--muted)">Keys and clicks keep today's motion exactly: a 180ms ease per step, and steps closer together than that snap. No dial on this page changes them.</p>
+</div>
+
+<div class="stage-wrap" id="stagewrap">
+	<div class="stage-bar">
+		<span class="presets" id="presets"></span>
+		<label>panes <input type="range" id="npanes" min="2" max="14" step="1"><span id="npanes-v"></span></label>
+		<label>stage width <input type="range" id="swidth" min="35" max="100" step="1"><span id="swidth-v"></span></label>
+		<span class="readout" id="readout"></span>
+	</div>
+	<div class="stage" id="stage">
+		<div class="layer" id="squeeze"></div>
+		<div class="region" id="region"></div>
+		<div class="gcol left" id="gcolL"></div>
+		<div class="gcol right" id="gcolR"></div>
+	</div>
+</div>
+
+<div class="wrap">
+	<div class="bench">
+		<div id="controls"></div>
+		<div class="trace-col">
+			<div class="trace-box">
+				<canvas id="trace"></canvas>
+				<div class="legend">
+					<span><i style="background:var(--ink)"></i>position</span>
+					<span><i style="background:var(--brass)"></i>snap target</span>
+					<span><i style="background:var(--sage)"></i>wheel delta</span>
+					<span><i style="background:var(--electric)"></i>release</span>
+					<span>gridlines are whole panes</span>
+				</div>
+				<div class="stats" id="stats">frames: no motion yet</div>
+			</div>
+			<div class="cfg">
+				<div class="cfg-head"><h3>Config</h3><button id="copy">copy</button><button id="reset">reset</button></div>
+				<pre id="cfg"></pre>
+			</div>
+		</div>
+	</div>
+
+	<div class="notes">
+		<h2>What to judge</h2>
+		<ul>
+			<li><b>Contact.</b> While your fingers are down, the panes must move with them, 1:1 at gain 1. Any lag here reads as "heavy".</li>
+			<li><b>Release.</b> A flick should carry about as far as you expected. Too short: raise <code>projectMs</code>. Lands one pane too far: lower it or cap <code>maxFling</code>.</li>
+			<li><b>Landing.</b> The last 10% of the motion decides "smooth". A low <code>damping</code> wobbles. A long <code>response</code> drifts.</li>
+			<li><b>Vertical safety.</b> A slightly diagonal scroll inside a note must never move the stack. Raise <code>axisRatio</code> if it does.</li>
+			<li><b>The tail.</b> macOS keeps sending inertia wheel events for about a second after you lift. In <code>own</code> mode the page detects the lift and swallows that tail, so the spring alone decides the landing. In <code>native</code> mode the OS inertia drives the panes and the spring only snaps at the end.</li>
+		</ul>
+		<h2>Notes for the build</h2>
+		<ul>
+			<li>Wheel events carry no begin or end phase in a browser. The two release rules here (a run of shrinking deltas, or a quiet gap) are the only signals there are.</li>
+			<li>The stage calls <code>preventDefault</code> on a horizontal gesture and the page sets <code>overscroll-behavior-x: none</code>. Without both, Chrome on macOS navigates back.</li>
+			<li><code>squeeze</code> is today's 0.18s step, scrubbed by the finger. <code>slide</code> keeps every pane at full width and runs the reading set as a strip under the gutters. Away from the ends only <code>transform</code> changes per frame; within one pane of either end a gutter opens and widths change too.</li>
+			<li>Gutter mode is folders only. Spines and accordion need their own continuous form.</li>
+		</ul>
+	</div>
+</div>
+
+<script>
+'use strict';
+
+// Mirrors web/src/lib/stack/layout.ts.
+const PANE_MIN = 560, GUTTER_RESERVE = 44, GUTTER_RENDER_MIN = 64, GUTTER_RENDER_MAX = 168, TAB_H = 26;
+const folderTabs = H => Math.max(1, Math.floor(H / TAB_H));
+function computeK(W, N) {
+	let k = 1;
+	for (let t = Math.min(N, Math.floor(W / PANE_MIN)); t > 1; t--) {
+		if (t * PANE_MIN + (N > t ? 2 * GUTTER_RESERVE : 0) <= W) { k = t; break; }
+	}
+	return k;
+}
+function clampWindow(ws, focus, N, k) {
+	ws = Math.max(0, Math.min(ws, N - k));
+	if (focus < ws) ws = focus;
+	if (focus >= ws + k) ws = focus - k + 1;
+	return ws;
+}
+function layoutAt(W, N, k, ws) {
+	const L = ws, R = N - (ws + k);
+	const sides = (L ? 1 : 0) + (R ? 1 : 0);
+	const g = sides ? Math.max(GUTTER_RENDER_MIN, Math.min(GUTTER_RENDER_MAX, (W - k * PANE_MIN) / sides)) : 0;
+	const gutWL = L ? g : 0, gutWR = R ? g : 0;
+	const paneW = Math.max(240, (W - gutWL - gutWR) / k);
+	const widths = new Array(N), xs = new Array(N);
+	for (let i = 0; i < L; i++) { widths[i] = gutWL; xs[i] = 0; }
+	for (let i = 0; i < k; i++) { widths[ws + i] = paneW; xs[ws + i] = gutWL + i * paneW; }
+	for (let i = 0; i < R; i++) { widths[ws + k + i] = gutWR; xs[ws + k + i] = gutWL + k * paneW; }
+	return { ws, gutWL, gutWR, paneW, widths, xs };
+}
+
+const DEFAULTS = {
+	track: 'squeeze',
+	gain: 1.0,
+	axisRatio: 1.4,
+	gapMs: 110,
+	shiftWheel: true,
+	dragHeaders: true,
+	momentum: 'own',
+	decayRun: 4,
+	decayRatio: 0.8,
+	velWindowMs: 70,
+	snap: 'settle',
+	projectMs: 150,
+	maxFling: 8,
+	pageThreshold: 0.2,
+	flickVel: 1.5,
+	friction: 0.997,
+	response: 0.32,
+	damping: 1.02,
+	stepPx: 60,
+	stepMs: 180,
+	rubber: 0.55,
+	rubberDim: 0.35,
+	focus: 'clamp'
+};
+const PRESETS = {
+	glide: { label: 'glide', p: {} },
+	pager: { label: 'pager', p: { snap: 'paged', response: 0.32, damping: 1.0, maxFling: 1 } },
+	film: { label: 'film strip', p: { track: 'slide', snap: 'free', momentum: 'own', friction: 0.996, damping: 0.85 } },
+	native: { label: 'OS inertia', p: { momentum: 'native', snap: 'settle', projectMs: 60, response: 0.3 } },
+	today: { label: 'steps (today)', p: { snap: 'step', rubber: 0 } }
+};
+
+const SCHEMA = [
+	{ group: 'Track', items: [
+		{ key: 'track', kind: 'seg', opts: ['squeeze', 'slide'], hint: 'squeeze: panes resize into the gutters, as today. slide: a full-width strip passing under the gutters.' }
+	]},
+	{ group: 'Input', items: [
+		{ key: 'gain', kind: 'range', min: 0.4, max: 2.5, step: 0.05, fmt: v => v.toFixed(2) + '×', hint: 'Gesture px to content px. 1 is direct manipulation.' },
+		{ key: 'axisRatio', kind: 'range', min: 1, max: 3, step: 0.05, fmt: v => v.toFixed(2), hint: 'A gesture is horizontal only if |dx| exceeds this times |dy|. Decided once per gesture.' },
+		{ key: 'gapMs', kind: 'range', min: 40, max: 300, step: 5, fmt: v => v + ' ms', hint: 'Quiet gap that ends a wheel gesture and counts as release.' },
+		{ key: 'shiftWheel', kind: 'bool', hint: 'Shift + vertical wheel scrolls panes, for mice. macOS browsers already do this, so it matters elsewhere.' },
+		{ key: 'dragHeaders', kind: 'bool', hint: 'Drag a pane header to scroll. Pointer events give a real release.' }
+	]},
+	{ group: 'Release', items: [
+		{ key: 'momentum', kind: 'seg', opts: ['own', 'native'], hint: 'own: detect the lift, swallow the OS inertia tail, run our physics. native: let the OS inertia move the panes.' },
+		{ key: 'decayRun', kind: 'range', min: 2, max: 7, step: 1, fmt: v => v + ' events', when: p => p.momentum === 'own' && p.snap !== 'step', hint: 'Consecutive shrinking deltas that count as the fingers lifting.' },
+		{ key: 'decayRatio', kind: 'range', min: 0.5, max: 0.98, step: 0.01, fmt: v => v.toFixed(2), when: p => p.momentum === 'own' && p.snap !== 'step', hint: 'A shrinking delta counts toward the lift only if it keeps this fraction of the one before. OS inertia keeps about 0.95; a finger slowing to stop or turn keeps less.' },
+		{ key: 'velWindowMs', kind: 'range', min: 20, max: 160, step: 5, fmt: v => v + ' ms', when: p => p.snap !== 'step', hint: 'Release velocity averages motion over this window.' }
+	]},
+	{ group: 'Snap', items: [
+		{ key: 'snap', kind: 'seg', opts: ['settle', 'paged', 'free', 'step'], hint: 'settle: land on the nearest pane after projecting the fling. paged: one pane per gesture. free: glide and stop anywhere. step: discrete steps, as today.' },
+		{ key: 'projectMs', kind: 'range', min: 0, max: 450, step: 5, fmt: v => v + ' ms', when: p => p.snap === 'settle', hint: 'How far a fling carries: target = position + velocity × this.' },
+		{ key: 'maxFling', kind: 'range', min: 1, max: 8, step: 1, fmt: v => v + ' panes', when: p => p.snap === 'settle', hint: 'Most panes one gesture can travel.' },
+		{ key: 'pageThreshold', kind: 'range', min: 0.05, max: 0.6, step: 0.01, fmt: v => Math.round(v * 100) + '%', when: p => p.snap === 'paged', hint: 'Fraction of a pane a slow drag must pass to turn the page.' },
+		{ key: 'flickVel', kind: 'range', min: 0.3, max: 6, step: 0.1, fmt: v => v.toFixed(1) + ' p/s', when: p => p.snap === 'paged', hint: 'Release speed, in panes per second, that turns the page whatever the distance.' },
+		{ key: 'friction', kind: 'range', min: 0.990, max: 0.999, step: 0.0005, fmt: v => v.toFixed(4), when: p => p.snap === 'free' && p.momentum === 'own', hint: 'Velocity kept per ms of glide. iOS normal is 0.998, fast is 0.990.' },
+		{ key: 'response', kind: 'range', min: 0.12, max: 0.9, step: 0.01, fmt: v => v.toFixed(2) + ' s', when: p => p.snap !== 'step', hint: 'Spring period. Shorter is snappier.' },
+		{ key: 'damping', kind: 'range', min: 0.4, max: 1.2, step: 0.01, fmt: v => v.toFixed(2), when: p => p.snap !== 'step', hint: 'Damping ratio. 1 is critical: no overshoot. Below 1 overshoots.' },
+		{ key: 'stepPx', kind: 'range', min: 15, max: 240, step: 5, fmt: v => v + ' px', when: p => p.snap === 'step', hint: 'Gesture travel per step.' },
+		{ key: 'stepMs', kind: 'range', min: 60, max: 450, step: 10, fmt: v => v + ' ms', when: p => p.snap === 'step', hint: 'Ease duration of a gesture step. Steps arriving faster than this snap. Keys ignore it.' }
+	]},
+	{ group: 'Edges', items: [
+		{ key: 'rubber', kind: 'range', min: 0, max: 1, step: 0.01, fmt: v => v.toFixed(2), hint: 'Rubber-band stiffness past the first and last pane. 0 is a hard wall. iOS uses 0.55.' },
+		{ key: 'rubberDim', kind: 'range', min: 0.05, max: 1, step: 0.01, fmt: v => v.toFixed(2) + ' pane', when: p => p.rubber > 0, hint: 'Farthest the stack can stretch past an end.' }
+	]},
+	{ group: 'Focus', items: [
+		{ key: 'focus', kind: 'seg', opts: ['clamp', 'stay'], hint: 'clamp: scrolling drags the focus along so it stays visible. stay: focus stays put and may scroll away.' }
+	]}
+];
+
+const STORE = 'ashtwin.paneScroll.v2';
+let P = { ...DEFAULTS };
+let N = 9, stageFrac = 100, activePreset = 'glide';
+try {
+	const saved = JSON.parse(localStorage.getItem(STORE) || 'null');
+	if (saved) {
+		N = saved.N ?? N; stageFrac = saved.stageFrac ?? stageFrac; activePreset = saved.preset ?? null;
+		P = activePreset in PRESETS ? { ...DEFAULTS, ...PRESETS[activePreset].p } : { ...DEFAULTS, ...saved.P };
+	}
+} catch {}
+function save() {
+	try { localStorage.setItem(STORE, JSON.stringify({ P, N, stageFrac, preset: activePreset })); } catch {}
+}
+
+const NOTES = [
+	['Spring physics, field notes', ['A spring with damping ratio 1 settles fastest without overshoot. Below 1 it rings. Above 1 it creeps.', 'Response is the period of the undamped spring. On a trackpad, anything over 0.5s reads as sluggish.', 'Hand off velocity at release. A spring that starts from rest after a fling feels like it caught on something.']],
+	['Reading list', ['<a>The Design of Everyday Things</a>, again, for the chapter on mappings.', 'Craig Mod on fast software. Speed is a feature you feel before you name it.', 'Bret Victor, Magic Ink. Interaction is a cost, and information software should keep it small.']],
+	['Trackpad momentum', ['macOS sends wheel events during the touch, then a stream of inertia events after the fingers lift. The browser does not say which is which.', 'The inertia stream decays smoothly, close to exponential. Finger events are noisy. That difference is the only release signal a web page gets.', 'Safari and Chrome agree on the shape. Firefox coalesces more events per frame.']],
+	['Ash Twin, open questions', ['Should a pane that scrolls out of view keep its vim cursor? Probably yes: the cursor belongs to the note, not to the window.', '<ul><li>presence on covered sheets</li><li>agent runs in a gutter</li><li>focus edge colour at rest</li></ul>']],
+	['Kitchen inventory', ['Flour, two bags. Rye nearly gone.', 'The good olive oil is behind the vinegar. Do not use it for frying.', 'Buy: lemons, shallots, parmesan, a new bench scraper.']],
+	['Gutter geometry', ['Panes first: each takes at least 560px, and the gutters make do with what is left, 44 to 168px a side.', 'Covered sheets cascade like manila folders: nearest tab on top, each deeper tab peeking out beneath the one above.', 'Text on a covered sheet is hidden, never reflowed.']],
+	['Letter to M.', ['Thank you for the seeds. The beans came up in four days, which I did not believe until I dug one up to check.', 'The tomatoes are sulking. I think the bed is too shaded after three.']],
+	['Meeting, Tuesday', ['Agreed: keys keep the 180ms step exactly as it is. Gestures get their own physics and must never slow a key press down.', 'Open: does a fling ever skip more than one pane on a 1-pane window? On a laptop that is most of the time.']],
+	['Run log', ['6.2 km, easy. Left calf tight on the hill.', '8.0 km with four strides. Felt good. New shoes are fine.', 'Rest day. Walked to the market instead.']],
+	['Wikilinks', ['A link opens its note to the right of the current pane and keeps everything else: following B′ from A in A B C gives A B′ B C.', 'So the stack grows wide quickly. Scrolling it has to be cheap in attention, not only in milliseconds.']],
+	['Bench notes', ['Frame budget at 120 Hz is 8.3 ms. A scrub that touches layout every frame spends most of it.', 'Transform-only motion stays on the compositor. Width changes force layout of the pane subtree.']],
+	['Typography', ['Source Serif 4 at 15.5px, line height 1.62, measure about 66 characters.', 'IBM Plex Mono for the machine voice. Plex Sans for chrome.']],
+	['Garden plan', ['North bed: beans, then garlic in October.', 'South bed: tomatoes, basil, marigolds at the corners.', 'Move the compost bin out of the shade.']],
+	['Quotes', ['"The details are not the details. They make the design." Charles Eames.', '"Simplicity is about subtracting the obvious and adding the meaningful." John Maeda.']]
+];
+const filler = 'Filler text stands in for the rest of the note. It runs long enough that the pane scrolls vertically, so you can check that a vertical scroll inside a note never moves the stack sideways, even when your fingers drift.';
+
+const $ = id => document.getElementById(id);
+const stage = $('stage'), sqLayer = $('squeeze'), region = $('region'), gcolL = $('gcolL'), gcolR = $('gcolR');
+let sqPanes = [], slPanes = [], shL = [], shR = [];
+
+function paneEl(i, { tab = true, inner = true } = {}) {
+	const [title, paras] = NOTES[i % NOTES.length];
+	const el = document.createElement('div');
+	el.className = 'pane';
+	el.dataset.i = i;
+	let html = '';
+	if (tab) html += `<div class="tab">${title}</div>`;
+	if (inner) {
+		const body = paras.map(p => p.startsWith('<ul') ? p : `<p>${p}</p>`).join('') + `<p style="color:var(--muted)">${filler}</p>`.repeat(4);
+		html += `<div class="inner"><div class="head"><span class="title">${title}</span><span class="meta">${i + 1}/${N}</span></div><div class="body"><div class="measure">${body}</div></div></div>`;
+	}
+	el.innerHTML = html;
+	return el;
+}
+function build() {
+	sqLayer.textContent = region.textContent = gcolL.textContent = gcolR.textContent = '';
+	sqPanes = []; slPanes = []; shL = []; shR = [];
+	for (let i = 0; i < N; i++) {
+		const a = paneEl(i); sqLayer.append(a); sqPanes.push({ el: a, inner: a.querySelector('.inner'), tab: a.querySelector('.tab') });
+		const b = paneEl(i, { tab: false }); region.append(b); slPanes.push({ el: b, inner: b.querySelector('.inner') });
+		const c = paneEl(i, { inner: false }); c.classList.add('folder', 'gut-left'); gcolL.append(c); shL.push(c);
+		const d = paneEl(i, { inner: false }); d.classList.add('folder'); gcolR.append(d); shR.push(d);
+	}
+	measure();
+}
+
+let W = 0, H = 0, K = 1, maxS = 0, VT = 1;
+let pos = 0;           // displayed window position, in panes
+let raw = 0;           // finger position before the rubber band, valid while tracking
+let vel = 0;           // panes per second
+let phase = 'idle';
+let target = 0;
+let source = 'gesture';
+let focus = 0;
+let tween = null;
+let gest = null;
+let samples = [];
+let lastStepT = -1e9;
+let dirty = true;
+
+function measure() {
+	stage.style.width = stageFrac + '%';
+	const r = stage.getBoundingClientRect();
+	W = r.width - 2; H = r.height - 2;
+	K = computeK(W, N);
+	maxS = Math.max(0, N - K);
+	VT = folderTabs(H);
+	if (phase === 'idle') { pos = clamp(pos, 0, maxS); target = clamp(target, 0, maxS); }
+	else if (phase !== 'track') { pos = target = clamp(Math.round(phase === 'glide' ? pos : target), 0, maxS); vel = 0; tween = null; phase = 'idle'; }
+	focus = Math.min(focus, N - 1);
+	dirty = true;
+}
+
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const paneWNow = () => layoutAt(W, N, K, clamp(Math.round(pos), 0, maxS)).paneW;
+
+function rb(x) { const c = P.rubber, d = P.rubberDim; return c <= 0 ? 0 : (1 - 1 / (x * c / d + 1)) * d; }
+function rbInv(y) { const c = P.rubber, d = P.rubberDim; if (c <= 0) return 0; y = Math.min(y, d * 0.999); return (d / c) * (1 / (1 - y / d) - 1); }
+function rubberize(r) { return r < 0 ? -rb(-r) : r > maxS ? maxS + rb(r - maxS) : r; }
+function unrubber(s) { return s < 0 ? -rbInv(-s) : s > maxS ? maxS + rbInv(s - maxS) : s; }
+
+function beginGesture(now) {
+	const inFlight = phase === 'spring' || phase === 'tween';
+	gest = { lastT: now, axis: null, ax: 0, ay: 0, n: 0, run: 0, lastAbs: 0, peak: 0, dir: 0, released: false, acc: 0,
+		startPage: inFlight ? target : clamp(Math.round(pos), 0, maxS) };
+	source = 'gesture';
+	if (P.snap === 'step') return;
+	raw = grabRaw();
+	samples = [{ t: now, s: pos }];
+	phase = 'track';
+	tween = null;
+}
+// rbInv diverges near rubberDim, so clamp the grab short of it
+function grabRaw() { const d = P.rubberDim * 0.6; return unrubber(clamp(pos, -d, maxS + d)); }
+function moveBy(dxPx, now) {
+	if (P.snap === 'step') return stepBy(dxPx, now);
+	if (phase !== 'track') { raw = grabRaw(); phase = 'track'; samples = []; source = 'gesture'; }
+	raw += dxPx * P.gain / paneWNow();
+	if (P.rubber <= 0) raw = clamp(raw, 0, maxS);
+	pos = rubberize(raw);
+	samples.push({ t: now, s: pos });
+	while (samples.length > 2 && now - samples[0].t > P.velWindowMs + 40) samples.shift();
+	dirty = true;
+}
+// Pass the last wheel event time for an idle release, now for a pointer.
+function velocity(ref) {
+	let pts = samples.filter(p => p.t <= ref && ref - p.t <= P.velWindowMs);
+	if (pts.length < 2) pts = samples.filter(p => p.t <= ref && ref - p.t <= 2 * P.velWindowMs).slice(-2);
+	if (pts.length < 2) return 0;
+	const a = pts[0], b = pts[pts.length - 1];
+	const dt = (b.t - a.t) / 1000;
+	return dt > 0.004 ? (b.s - a.s) / dt : 0;
+}
+function release(now, ref = now) {
+	if (phase !== 'track') return;
+	marks.push({ t: now });
+	const v = velocity(ref);
+	const start = gest?.startPage ?? clamp(Math.round(pos), 0, maxS);
+	vel = v;
+	if (P.snap === 'free') {
+		if (pos < 0 || pos > maxS) springTo(clamp(pos, 0, maxS), v);
+		else if (P.momentum === 'own') phase = 'glide';
+		else { phase = 'idle'; vel = 0; }
+	} else if (P.snap === 'paged') {
+		const disp = pos - start;
+		let dir = 0;
+		if (Math.abs(v) >= P.flickVel) dir = Math.sign(v);
+		else if (Math.abs(disp) >= P.pageThreshold) dir = Math.sign(disp);
+		springTo(clamp(start + dir, 0, maxS), v);
+	} else {
+		let t = Math.round(pos + v * P.projectMs / 1000);
+		t = clamp(t, start - P.maxFling, start + P.maxFling);
+		springTo(clamp(t, 0, maxS), v);
+	}
+}
+function springTo(t, v) { target = t; vel = v; phase = 'spring'; tween = null; dirty = true; }
+
+// Matches STEP_MS and `ease` in the app.
+const KEY_MS = 180;
+const ease = bezier(0.25, 0.1, 0.25, 1);
+function stepBy(dxPx, now) {
+	gest.acc += dxPx;
+	while (Math.abs(gest.acc) >= P.stepPx) {
+		const dir = Math.sign(gest.acc);
+		gest.acc -= dir * P.stepPx;
+		stepTo(clamp((phase === 'tween' ? target : Math.round(pos)) + dir, 0, maxS), now, P.stepMs);
+	}
+}
+// A multi-pane jump from a whole position must not pass through the layouts between.
+function stepTo(t, now, ms) {
+	if (t === pos && phase === 'idle') return;
+	if (t === target && phase === 'tween') return;
+	marks.push({ t: now });
+	target = t;
+	vel = 0;
+	if (now - lastStepT < ms) { pos = t; phase = 'idle'; tween = null; }
+	else { tween = { from: pos, to: t, t0: now, ms, e: 0, direct: Number.isInteger(pos) }; phase = 'tween'; }
+	lastStepT = now;
+	dirty = true;
+}
+
+stage.addEventListener('wheel', e => {
+	if (drag?.live) { e.preventDefault(); return; }
+	const now = performance.now();
+	let dx = e.deltaX, dy = e.deltaY;
+	if (e.deltaMode === 1) { dx *= 16; dy *= 16; } else if (e.deltaMode === 2) { dx *= W; dy *= H; }
+	if (P.shiftWheel && e.shiftKey && dx === 0) { dx = dy; dy = 0; }
+	if (!gest || now - gest.lastT > P.gapMs) {
+		if (phase === 'track') release(now, gest ? gest.lastT : now);
+		gest = { lastT: now, axis: null, ax: 0, ay: 0 };
+	}
+	gest.lastT = now;
+	if (gest.axis === null) {
+		gest.ax += Math.abs(dx); gest.ay += Math.abs(dy);
+		if (gest.ax + gest.ay < 3) { if (Math.abs(dx) > Math.abs(dy)) e.preventDefault(); return; }
+		if (gest.ax > P.axisRatio * gest.ay) {
+			const ax = gest.ax;
+			beginGesture(now);
+			gest.axis = 'x';
+			dx = Math.sign(dx || 1) * ax;
+		} else gest.axis = 'y';
+	}
+	if (gest.axis !== 'x') return;
+	e.preventDefault();
+	wheelLog.push({ t: now, dx });
+	const a = Math.abs(dx), sgn = Math.sign(dx);
+	// OS inertia only shrinks and never reverses
+	const reversed = sgn !== 0 && gest.dir !== 0 && sgn !== gest.dir;
+	if (gest.released) {
+		if (!reversed && (a < 3 || a <= gest.lastAbs * 1.05 + 0.5)) { gest.lastAbs = a; return; }
+		beginGesture(now);
+		gest.axis = 'x';
+	}
+	if (sgn) gest.dir = sgn;
+	if (reversed) { gest.run = 0; gest.peak = 0; }
+	else if (P.momentum === 'own' && P.snap !== 'step' && gest.n >= 2) {
+		// a finger coming to a stop shrinks faster than decayRatio allows
+		gest.run = (a < gest.lastAbs && a >= gest.lastAbs * P.decayRatio) ? gest.run + 1 : 0;
+		if (gest.run >= P.decayRun && gest.peak > 8) {
+			gest.lastAbs = a;
+			moveBy(dx, now);
+			release(now);
+			gest.released = true;
+			return;
+		}
+	}
+	gest.n++;
+	gest.lastAbs = a;
+	gest.peak = Math.max(gest.peak, a);
+	moveBy(dx, now);
+}, { passive: false });
+
+let drag = null;
+let suppressClick = false;
+stage.addEventListener('pointerdown', e => {
+	suppressClick = false;
+	if (!P.dragHeaders || e.button !== 0 || !e.target.closest('.head')) return;
+	drag = { id: e.pointerId, x: e.clientX, y: e.clientY, live: false };
+});
+stage.addEventListener('pointermove', e => {
+	if (!drag || e.pointerId !== drag.id) return;
+	const now = performance.now();
+	const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+	if (!drag.live) {
+		if (Math.hypot(dx, dy) < 4) return;
+		if (Math.abs(dx) < Math.abs(dy)) { drag = null; return; }
+		drag.live = true;
+		stage.setPointerCapture(e.pointerId);
+		beginGesture(now);
+		gest.axis = 'x';
+	}
+	drag.x = e.clientX; drag.y = e.clientY;
+	moveBy(-dx, now);
+});
+const endDrag = e => {
+	if (!drag || e.pointerId !== drag.id) return;
+	if (drag.live) {
+		const now = performance.now();
+		// a still pointer sends no moves; without this sample a held-then-released drag still flings
+		if (phase === 'track') samples.push({ t: now, s: pos });
+		release(now);
+		suppressClick = e.type === 'pointerup';
+		gest = null;
+	}
+	drag = null;
+};
+stage.addEventListener('pointerup', endDrag);
+stage.addEventListener('pointercancel', endDrag);
+
+stage.addEventListener('click', e => {
+	if (suppressClick) { suppressClick = false; return; }
+	const el = e.target.closest('.pane');
+	if (!el || window.getSelection()?.isCollapsed === false) return;
+	focusPane(+el.dataset.i);
+});
+function focusPane(i) {
+	focus = clamp(i, 0, N - 1);
+	source = 'key';
+	const from = (phase === 'spring' || phase === 'tween') ? target : clamp(Math.round(pos), 0, maxS);
+	const t = clampWindow(from, focus, N, K);
+	if (Math.abs(pos - t) > 1e-3) {
+		stepTo(t, performance.now(), KEY_MS);
+	}
+	dirty = true;
+}
+document.addEventListener('keydown', e => {
+	if (e.target.closest?.('input, select, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+	if (e.key === 'h' || e.key === 'ArrowLeft') { focusPane(focus - 1); e.preventDefault(); }
+	if (e.key === 'l' || e.key === 'ArrowRight') { focusPane(focus + 1); e.preventDefault(); }
+});
+
+let last = performance.now(), lastStats = 0;
+const frameLog = [];
+function frame(now) {
+	const dt = Math.min(0.05, (now - last) / 1000);
+	if (phase !== 'idle') frameLog.push(now - last);
+	last = now;
+
+	if (phase === 'track' && gest && !drag && now - gest.lastT > P.gapMs) release(now, gest.lastT);
+
+	if (phase === 'glide') {
+		vel *= Math.pow(P.friction, dt * 1000);
+		pos += vel * dt;
+		if (pos < 0 || pos > maxS) springTo(clamp(pos, 0, maxS), vel);
+		else if (Math.abs(vel) < 0.03) { phase = 'idle'; vel = 0; }
+		dirty = true;
+	} else if (phase === 'spring') {
+		const w = 2 * Math.PI / P.response, z = P.damping;
+		let rem = dt;
+		while (rem > 0) {
+			const h = Math.min(rem, 0.004);
+			vel += (-w * w * (pos - target) - 2 * z * w * vel) * h;
+			pos += vel * h;
+			rem -= h;
+		}
+		if (Math.abs(pos - target) < 4e-4 && Math.abs(vel) < 0.02) { pos = target; vel = 0; phase = 'idle'; }
+		dirty = true;
+	}
+	if (phase === 'spring' || phase === 'glide') {
+		const lim = P.rubber > 0 ? P.rubberDim : 0;
+		if (pos < -lim || pos > maxS + lim) {
+			pos = clamp(pos, -lim, maxS + lim);
+			vel = 0;
+			if (phase === 'glide') springTo(clamp(pos, 0, maxS), 0);
+		}
+	} else if (phase === 'tween') {
+		const u = clamp((now - tween.t0) / tween.ms, 0, 1);
+		tween.e = ease(u);
+		pos = lerp(tween.from, tween.to, tween.e);
+		if (u >= 1) { phase = 'idle'; tween = null; }
+		dirty = true;
+	}
+
+	if (P.focus === 'clamp' && source === 'gesture') {
+		const lo = clamp(Math.round(clamp(pos, 0, maxS)), 0, maxS);
+		const f = clamp(focus, lo, lo + K - 1);
+		if (f !== focus) { focus = f; dirty = true; }
+	}
+	if (dirty) { render(); dirty = false; }
+	traceLog.push({ t: now, s: pos, tgt: phase === 'spring' || phase === 'tween' ? target : null });
+	drawTrace(now);
+	if (now - lastStats > 400) { lastStats = now; showStats(); }
+	readout();
+	requestAnimationFrame(frame);
+}
+
+function render() {
+	const sC = clamp(pos, 0, maxS), over = pos - sC;
+	const i0 = Math.floor(sC), t = sC - i0, i1 = Math.min(i0 + 1, maxS);
+	const A = layoutAt(W, N, K, i0), B = layoutAt(W, N, K, i1);
+	const step = phase === 'tween' && tween.direct;
+	const slide = P.track === 'slide' && !step;
+	sqLayer.style.display = slide ? 'none' : '';
+	region.style.display = gcolL.style.display = gcolR.style.display = slide ? '' : 'none';
+	if (slide) renderSlide(sC, over, t, A, B);
+	else if (step) renderSqueeze(sC, 0, tween.e, layoutAt(W, N, K, tween.from), layoutAt(W, N, K, tween.to), true);
+	else renderSqueeze(sC, over, t, A, B, false);
+}
+
+const inWin = (ws, i) => i >= ws && i < ws + K;
+const gutterD = (ws, i) => i < ws ? ws - i : i - (ws + K) + 1;
+const cascade = (ws, i) => inWin(ws, i) ? 0 : (Math.min(gutterD(ws, i), VT) - 1) * TAB_H;
+
+function renderSqueeze(sC, over, t, A, B, discrete) {
+	const cw = Math.max(A.paneW, B.paneW);
+	const shift = -over * A.paneW;
+	const ws = discrete ? B.ws : Math.round(sC);
+	for (let i = 0; i < N; i++) {
+		const p = sqPanes[i], el = p.el;
+		const inA = inWin(A.ws, i), inB = inWin(B.ws, i);
+		const pres = discrete ? +inB : lerp(+inA, +inB, t);
+		const x = lerp(A.xs[i], B.xs[i], t) + shift;
+		const w = lerp(A.widths[i], B.widths[i], t);
+		const mt = lerp(cascade(A.ws, i), cascade(B.ws, i), t);
+		el.style.transform = `translate3d(${x}px, ${mt}px, 0)`;
+		el.style.width = w + 'px';
+		el.style.zIndex = inB ? 500 : inA && !discrete ? 600 : 600 + Math.min(gutterD(B.ws, i), 199);
+		p.inner.style.width = cw + 'px';
+		const o = smooth(0.2, 0.85, pres);
+		p.inner.style.opacity = o;
+		p.inner.style.visibility = o < 0.01 ? 'hidden' : '';
+		p.tab.style.opacity = 1 - o;
+		const gut = pres < 0.5;
+		el.classList.toggle('folder', gut);
+		el.classList.toggle('gut-left', gut && i < (discrete ? B.ws : sC));
+		el.classList.toggle('focused', i === focus && !gut);
+		el.classList.toggle('casts-left', !gut && i === ws && ws > 0);
+		el.classList.toggle('casts-right', !gut && i === ws + K - 1 && ws + K < N);
+	}
+}
+
+function renderSlide(sC, over, t, A, B) {
+	const gL = lerp(A.gutWL, B.gutWL, t), gR = lerp(A.gutWR, B.gutWR, t);
+	const rw = W - gL - gR, pw = rw / K;
+	region.style.transform = `translate3d(${gL}px, 0, 0)`;
+	region.style.width = rw + 'px';
+	gcolL.style.width = gL + 'px';
+	gcolR.style.width = gR + 'px';
+	gcolR.style.transform = `translate3d(${W - gR}px, 0, 0)`;
+	for (let i = 0; i < N; i++) {
+		const p = slPanes[i], el = p.el;
+		const x = (i - pos) * pw;
+		const vis = x < rw && x + pw > 0;
+		el.style.display = vis ? '' : 'none';
+		if (vis) {
+			el.style.transform = `translate3d(${x}px, 0, 0)`;
+			el.style.width = pw + 'px';
+			p.inner.style.width = pw + 'px';
+			el.classList.toggle('focused', i === focus);
+		}
+		placeSheet(shL[i], sC - i, gL);
+		placeSheet(shR[i], i + 1 - (sC + K), gR);
+	}
+}
+function placeSheet(el, d, gw) {
+	if (d <= 0 || gw < 1) { el.style.display = 'none'; return; }
+	el.style.display = '';
+	el.style.width = gw + 'px';
+	el.style.transform = `translate3d(0, ${Math.max(0, Math.min(d, VT) - 1) * TAB_H}px, 0)`;
+	el.style.zIndex = 1 + Math.min(Math.ceil(d * 4), 999);
+}
+
+function smooth(a, b, x) { const u = clamp((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }
+function bezier(x1, y1, x2, y2) {
+	const bx = u => 3 * (1 - u) * (1 - u) * u * x1 + 3 * (1 - u) * u * u * x2 + u * u * u;
+	const by = u => 3 * (1 - u) * (1 - u) * u * y1 + 3 * (1 - u) * u * u * y2 + u * u * u;
+	return x => {
+		let lo = 0, hi = 1, u = x;
+		for (let i = 0; i < 30; i++) { const v = bx(u); if (Math.abs(v - x) < 1e-5) break; if (v < x) lo = u; else hi = u; u = (lo + hi) / 2; }
+		return by(u);
+	};
+}
+
+const traceLog = [], wheelLog = [], marks = [];
+const SPAN = 3500;
+const cv = $('trace'), cx = cv.getContext('2d');
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+let colors = {};
+function readColors() { colors = { ink: css('--ink'), brass: css('--brass'), sage: css('--sage'), electric: css('--electric'), hair: css('--hairline'), faint: css('--faint'), mono: css('--mono') }; }
+function drawTrace(now) {
+	const t0 = now - SPAN;
+	while (traceLog.length && traceLog[0].t < t0) traceLog.shift();
+	while (wheelLog.length && wheelLog[0].t < t0) wheelLog.shift();
+	while (marks.length && marks[0].t < t0) marks.shift();
+	const dpr = window.devicePixelRatio || 1;
+	const w = cv.clientWidth, h = cv.clientHeight;
+	if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+	cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+	cx.clearRect(0, 0, w, h);
+	if (!traceLog.length) return;
+	let lo = Infinity, hi = -Infinity;
+	for (const p of traceLog) { lo = Math.min(lo, p.s, p.tgt ?? p.s); hi = Math.max(hi, p.s, p.tgt ?? p.s); }
+	lo = Math.floor(lo - 0.25); hi = Math.ceil(hi + 0.25);
+	if (hi - lo < 2) hi = lo + 2;
+	const plotH = h - 34;
+	const X = t => (t - t0) / SPAN * w;
+	const Y = s => 6 + (1 - (s - lo) / (hi - lo)) * (plotH - 6);
+	cx.font = '10px ' + colors.mono;
+	cx.lineWidth = 1;
+	for (let s = Math.ceil(lo); s <= hi; s++) {
+		cx.strokeStyle = colors.hair; cx.beginPath(); cx.moveTo(0, Math.round(Y(s)) + .5); cx.lineTo(w, Math.round(Y(s)) + .5); cx.stroke();
+		cx.fillStyle = colors.faint; cx.fillText(String(s), 4, Y(s) - 3);
+	}
+	cx.strokeStyle = colors.electric; cx.globalAlpha = .7;
+	for (const m of marks) { const x = Math.round(X(m.t)) + .5; cx.beginPath(); cx.moveTo(x, 4); cx.lineTo(x, h - 4); cx.stroke(); }
+	cx.globalAlpha = 1;
+	cx.fillStyle = colors.sage;
+	for (const ev of wheelLog) { const len = Math.min(26, Math.abs(ev.dx) / 3); cx.fillRect(X(ev.t), h - 4 - len, 1.5, len); }
+	cx.setLineDash([4, 3]); cx.strokeStyle = colors.brass; cx.lineWidth = 1.5; cx.beginPath();
+	let pen = false;
+	for (const p of traceLog) { if (p.tgt == null) { pen = false; continue; } const x = X(p.t), y = Y(p.tgt); pen ? cx.lineTo(x, y) : cx.moveTo(x, y); pen = true; }
+	cx.stroke(); cx.setLineDash([]);
+	cx.strokeStyle = colors.ink; cx.lineWidth = 1.75; cx.beginPath();
+	traceLog.forEach((p, j) => { const x = X(p.t), y = Y(p.s); j ? cx.lineTo(x, y) : cx.moveTo(x, y); });
+	cx.stroke();
+}
+function showStats() {
+	const xs = frameLog.splice(0).sort((a, b) => a - b);
+	if (xs.length < 5) return;
+	const q = f => xs[Math.min(xs.length - 1, Math.floor(f * xs.length))];
+	const med = q(0.5);
+	const long = xs.filter(x => x > med * 1.6).length;
+	$('stats').textContent = `frames in motion: median ${med.toFixed(1)} ms · p95 ${q(0.95).toFixed(1)} ms · long ${long}/${xs.length}`;
+}
+function readout() {
+	$('readout').textContent = `k ${K} · pos ${pos.toFixed(2)} · v ${vel.toFixed(1)} p/s · ${phase} · focus ${focus + 1}`;
+}
+
+function buildControls() {
+	const root = $('controls');
+	root.textContent = '';
+	for (const g of SCHEMA) {
+		const box = document.createElement('div');
+		box.className = 'group';
+		box.innerHTML = `<h3>${g.group}</h3>`;
+		for (const it of g.items) {
+			const row = document.createElement('div');
+			row.className = 'row';
+			row.dataset.key = it.key;
+			const k = `<span class="k">${it.key}</span>`;
+			if (it.kind === 'range') {
+				row.innerHTML = `${k}<input type="range" min="${it.min}" max="${it.max}" step="${it.step}"><span class="v"></span>`;
+				const inp = row.querySelector('input');
+				inp.addEventListener('input', () => set(it.key, +inp.value));
+			} else {
+				const opts = it.kind === 'bool' ? ['on', 'off'] : it.opts;
+				row.innerHTML = `${k}<span class="seg">${opts.map(o => `<button data-v="${o}">${o}</button>`).join('')}</span><span class="v"></span>`;
+				row.querySelectorAll('button').forEach(b => b.addEventListener('click', () => set(it.key, it.kind === 'bool' ? b.dataset.v === 'on' : b.dataset.v)));
+			}
+			const hint = document.createElement('div');
+			hint.className = 'hint';
+			hint.textContent = it.hint;
+			row.append(hint);
+			box.append(row);
+		}
+		root.append(box);
+	}
+	const pr = $('presets');
+	pr.textContent = '';
+	for (const [id, { label }] of Object.entries(PRESETS)) {
+		const b = document.createElement('button');
+		b.textContent = label; b.dataset.id = id;
+		b.addEventListener('click', () => { P = { ...DEFAULTS, ...PRESETS[id].p }; activePreset = id; syncControls(); save(); dirty = true; });
+		pr.append(b);
+	}
+}
+function set(key, v) {
+	P[key] = v;
+	activePreset = null;
+	syncControls();
+	save();
+	dirty = true;
+}
+function syncControls() {
+	for (const g of SCHEMA) for (const it of g.items) {
+		const row = document.querySelector(`.row[data-key="${it.key}"]`);
+		const v = P[it.key];
+		if (it.kind === 'range') { row.querySelector('input').value = v; row.querySelector('.v').textContent = it.fmt(v); }
+		else row.querySelectorAll('button').forEach(b => b.classList.toggle('on', it.kind === 'bool' ? (b.dataset.v === 'on') === v : b.dataset.v === v));
+		row.classList.toggle('off', it.when ? !it.when(P) : false);
+	}
+	document.querySelectorAll('#presets button').forEach(b => b.classList.toggle('on', b.dataset.id === activePreset));
+	$('cfg').textContent = configText();
+}
+function configText() {
+	const lines = Object.keys(DEFAULTS).map(k => {
+		const v = P[k];
+		return `\t${k}: ${typeof v === 'string' ? `'${v}'` : typeof v === 'number' ? +v.toFixed(4) : v}`;
+	});
+	// the app's prettier config sets trailingComma: 'none'; a trailing comma here fails lint once pasted
+	return `export const PANE_SCROLL = {\n${lines.join(',\n')}\n} as const;`;
+}
+
+$('copy').addEventListener('click', async () => {
+	try { await navigator.clipboard.writeText(configText()); $('copy').textContent = 'copied'; } catch { $('copy').textContent = 'select the text'; }
+	setTimeout(() => ($('copy').textContent = 'copy'), 1400);
+});
+$('reset').addEventListener('click', () => { P = { ...DEFAULTS }; activePreset = 'glide'; syncControls(); save(); dirty = true; });
+
+const np = $('npanes'), sw = $('swidth');
+np.value = N; sw.value = stageFrac;
+const syncStage = () => { $('npanes-v').textContent = N; $('swidth-v').textContent = stageFrac + '%'; };
+np.addEventListener('input', () => { N = +np.value; syncStage(); save(); build(); });
+sw.addEventListener('input', () => { stageFrac = +sw.value; syncStage(); save(); measure(); });
+
+const THEMES = ['system', 'light', 'dark'];
+let theme = 'system';
+try { theme = localStorage.getItem('ashtwin.mockTheme') || 'system'; } catch {}
+function applyTheme() {
+	if (theme === 'system') document.documentElement.removeAttribute('data-theme');
+	else document.documentElement.setAttribute('data-theme', theme);
+	$('theme').textContent = 'theme: ' + theme;
+	readColors();
+}
+$('theme').addEventListener('click', () => { theme = THEMES[(THEMES.indexOf(theme) + 1) % 3]; try { localStorage.setItem('ashtwin.mockTheme', theme); } catch {} applyTheme(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors);
+
+new ResizeObserver(measure).observe(document.body);
+new ResizeObserver(([e]) => document.documentElement.style.setProperty('--stick', e.borderBoxSize[0].blockSize + 'px')).observe($('stagewrap'));
+applyTheme();
+buildControls();
+syncControls();
+syncStage();
+build();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

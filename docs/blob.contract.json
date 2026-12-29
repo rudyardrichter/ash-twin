@@ -1,0 +1,189 @@
+{
+  "about": "Cases for the two image routes, PUT and GET /api/blobs/{name}. server/tests/blob_contract.rs runs each case against the real routes, and web/src/lib/blobs/blob-contract.svelte.spec.ts runs each against FakeBlobs of web/src/lib/blobs/blob-testing.ts, so the fake cannot answer in another way than the server where a case looks. The format is that of docs/log.contract.json, and this text says each part that a case here has. A case starts with an empty bucket and one person. `given.key` names the person's newest user key in `with`, and null is a person who does not have a key list. `given.lines` are names of image lines: the person can read one note with each line. A step is one request. `do` is its method and its path. In a path and in a line, `{name}` is a value of `with`. `with` has the name of each image that a case stores, which starts with the hash of its bytes. It has that hash alone under a name that ends in `_hash`, and under `unused` a hash that no body has. `status` is the status that the request must get. `answer` is the part of the JSON body that the request must get: the body must have each key that the case names. In an answer, `{\"$kept\": name}` is a value of `with`, `{\"$any\": \"text\"}` is a string and `{\"$absent\": true}` is a key that the answer must not have. The body of a request is bytes and not JSON. `{\"$value\": [key, len, fill]}` is an encrypted value: the byte 0x01, the 8 bytes of the key id that `with` has under that name, and then the fill byte up to `len` bytes. A fourth number replaces the byte 0x01. `{\"$image\": [len, fill]}` is the 8 bytes that start a PNG, and then the fill byte up to `len` bytes. A GET that answers 200 gets bytes: `bytes` is the body that it must get, in a form of a body, and `type` is its content-type. Such an answer must also have cache-control \"private, max-age=31536000, immutable\" and x-content-type-options \"nosniff\". A case with `runs` is one that only that side can run, and `why` says why.",
+  "with": {
+    "newest": "0011223344556677",
+    "other": "8899aabbccddeeff",
+    "png": "a78d75d3aa7c79653a0d1d97acb6d05e-4x2.png",
+    "png_hash": "a78d75d3aa7c79653a0d1d97acb6d05e",
+    "cap": "8d7f4ef1583d19139cf85030a45a1a76-4x2.png",
+    "enc": "60aececa4bb260733dc4e0f54c71cbff.enc",
+    "enc_hash": "60aececa4bb260733dc4e0f54c71cbff",
+    "format": "45ecba43c94d7ce0c31a621393a760a1.enc",
+    "short": "0b62fdd799724f4ab135a25a182396dc.enc",
+    "largest": "718a173b6417a97a52f2b99d25cce612.enc",
+    "unused": "cccccccccccccccccccccccccccccccc"
+  },
+  "cases": [
+    {
+      "name": "a plain image is stored, and a second upload of it answers 200",
+      "given": { "key": null },
+      "steps": [
+        { "do": "PUT /api/blobs/{png}", "body": { "$image": [100, 7] }, "status": 201, "answer": { "name": { "$kept": "png" } } },
+        { "do": "PUT /api/blobs/{png}", "body": { "$image": [100, 7] }, "status": 200, "answer": { "name": { "$kept": "png" } } }
+      ]
+    },
+    {
+      "name": "a plain image is served to a person who can read a note with its line",
+      "given": { "key": null, "lines": ["{png}"] },
+      "steps": [
+        { "do": "PUT /api/blobs/{png}", "body": { "$image": [100, 7] }, "status": 201, "answer": { "name": { "$kept": "png" } } },
+        { "do": "GET /api/blobs/{png}", "status": 200, "bytes": { "$image": [100, 7] }, "type": "image/png" }
+      ]
+    },
+    {
+      "name": "a plain image is absent for a person who cannot read a note with its hash",
+      "given": { "key": null },
+      "steps": [
+        { "do": "PUT /api/blobs/{png}", "body": { "$image": [100, 7] }, "status": 201, "answer": { "name": { "$kept": "png" } } },
+        { "do": "GET /api/blobs/{png}", "status": 404, "answer": { "error": { "$any": "text" } } }
+      ]
+    },
+    {
+      "name": "the type of a plain image is that of its bytes, whatever name asks",
+      "given": { "key": null, "lines": ["{png_hash}-4x2.gif"] },
+      "steps": [
+        { "do": "PUT /api/blobs/{png}", "body": { "$image": [100, 7] }, "status": 201, "answer": { "name": { "$kept": "png" } } },
+        { "do": "GET /api/blobs/{png_hash}-4x2.gif", "status": 200, "bytes": { "$image": [100, 7] }, "type": "image/png" }
+      ]
+    },
+    {
+      "name": "a plain image that the server does not have is absent",
+      "given": { "key": null, "lines": ["{png}"] },
+      "steps": [
+        { "do": "GET /api/blobs/{png}", "status": 404, "answer": { "error": { "$any": "text" } } }
+      ]
+    },
+    {
+      "name": "a plain name that is malformed is refused, for an upload and for a read",
+      "given": { "key": null },
+      "steps": [
+        { "do": "PUT /api/blobs/shell.png", "body": { "$image": [100, 7] }, "status": 422, "answer": { "error": { "$any": "text" } } },
+        { "do": "GET /api/blobs/shell.png", "status": 422, "answer": { "error": { "$any": "text" } } }
+      ]
+    },
+    {
+      "name": "a plain upload whose bytes do not hash to the name is refused",
+      "given": { "key": null },
+      "steps": [
+        { "do": "PUT /api/blobs/{unused}-4x2.png", "body": { "$image": [100, 7] }, "status": 422, "answer": { "error": { "$any": "text" } } }
+      ]
+    },
+    {
+      "name": "a plain upload whose bytes are not the format of the name is refused",
+      "given": { "key": null },
+      "steps": [
+        { "do": "PUT /api/blobs/{png_hash}-4x2.gif", "body": { "$image": [100, 7] }, "status": 422, "answer": { "error": { "$any": "text" } } }
+      ]
+    },
+    {
+      "name": "a plain image of the largest size is stored, and one byte more is refused before any other check",
+      "given": { "key": null },
+      "steps": [
+        { "do": "PUT /api/blobs/{cap}", "body": { "$image": [10485760, 0] }, "status": 201, "answer": { "name": { "$kept": "cap" } } },
+        { "do": "PUT /api/blobs/{unused}-4x2.gif", "body": { "$image": [10485761, 0] }, "status": 413, "answer": { "error": { "$any": "text" } } }
+      ]
+    },
+    {
+      "name": "an encrypted image under the newest key is stored, and a second upload answers 200",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "PUT /api/blobs/{enc}", "body": { "$value": ["newest", 84, 7] }, "status": 201, "answer": { "name": { "$kept": "enc" } } },
+        { "do": "PUT /api/blobs/{enc}", "body": { "$value": ["newest", 84, 7] }, "status": 200, "answer": { "name": { "$kept": "enc" } } }
+      ]
+    },
+    {
+      "name": "an encrypted image is served to a person who does not have a note with its line, as bytes of no type",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "PUT /api/blobs/{enc}", "body": { "$value": ["newest", 84, 7] }, "status": 201, "answer": { "name": { "$kept": "enc" } } },
+        { "do": "GET /api/blobs/{enc}", "status": 200, "bytes": { "$value": ["newest", 84, 7] }, "type": "application/octet-stream" }
+      ]
+    },
+    {
+      "name": "an encrypted upload under another key than the newest answers 409 with the id of the newest, and is not stored",
+      "given": { "key": "other" },
+      "steps": [
+        { "do": "PUT /api/blobs/{enc}", "body": { "$value": ["newest", 84, 7] }, "status": 409, "answer": { "key": { "$kept": "other" }, "error": { "$any": "text" } } },
+        { "do": "GET /api/blobs/{enc}", "status": 404, "answer": { "error": { "$any": "text" } } }
+      ]
+    },
+    {
+      "name": "an encrypted upload of a person who does not have a key list answers 409 with a null key",
+      "given": { "key": null },
+      "steps": [
+        { "do": "PUT /api/blobs/{enc}", "body": { "$value": ["newest", 84, 7] }, "status": 409, "answer": { "key": null, "error": { "$any": "text" } } }
+      ]
+    },
+    {
+      "name": "an encrypted upload whose bytes do not hash to the name is refused",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "PUT /api/blobs/{unused}.enc", "body": { "$value": ["newest", 84, 7] }, "status": 422, "answer": { "error": { "$any": "text" } } }
+      ]
+    },
+    {
+      "name": "an encrypted upload that does not start with the byte 0x01 is refused, before the key",
+      "given": { "key": "other" },
+      "steps": [
+        { "do": "PUT /api/blobs/{format}", "body": { "$value": ["newest", 84, 7, 2] }, "status": 422, "answer": { "key": { "$absent": true }, "error": { "$any": "text" } } }
+      ]
+    },
+    {
+      "name": "an encrypted upload of fewer than 37 bytes is refused, before the key",
+      "given": { "key": "other" },
+      "steps": [
+        { "do": "PUT /api/blobs/{short}", "body": { "$value": ["newest", 36, 7] }, "status": 422, "answer": { "key": { "$absent": true }, "error": { "$any": "text" } } }
+      ]
+    },
+    {
+      "name": "an encrypted name that is malformed is refused, for an upload and for a read, and has the cap of a plain image",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "PUT /api/blobs/shell.enc", "body": { "$value": ["newest", 84, 7] }, "status": 422, "answer": { "error": { "$any": "text" } } },
+        { "do": "GET /api/blobs/shell.enc", "status": 422, "answer": { "error": { "$any": "text" } } },
+        { "do": "PUT /api/blobs/shell.enc", "body": { "$value": ["newest", 10485770, 0] }, "status": 413, "answer": { "key": { "$absent": true }, "error": { "$any": "text" } } }
+      ]
+    },
+    {
+      "name": "the hash of a plain image with .enc is absent",
+      "given": { "key": null, "lines": ["{png}"] },
+      "steps": [
+        { "do": "PUT /api/blobs/{png}", "body": { "$image": [100, 7] }, "status": 201, "answer": { "name": { "$kept": "png" } } },
+        { "do": "GET /api/blobs/{png_hash}.enc", "status": 404, "answer": { "error": { "$any": "text" } } }
+      ]
+    },
+    {
+      "name": "the hash of an encrypted image under a plain name is absent, also with a note that has the line",
+      "given": { "key": "newest", "lines": ["{enc_hash}-4x2.png"] },
+      "steps": [
+        { "do": "PUT /api/blobs/{enc}", "body": { "$value": ["newest", 84, 7] }, "status": 201, "answer": { "name": { "$kept": "enc" } } },
+        { "do": "GET /api/blobs/{enc_hash}-4x2.png", "status": 404, "answer": { "error": { "$any": "text" } } }
+      ]
+    },
+    {
+      "name": "an encrypted image that the server does not have is absent",
+      "given": { "key": null },
+      "steps": [
+        { "do": "GET /api/blobs/{unused}.enc", "status": 404, "answer": { "error": { "$any": "text" } } }
+      ]
+    },
+    {
+      "name": "an encrypted image of the largest plain image is stored, and one byte more is refused before any other check",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "PUT /api/blobs/{largest}", "body": { "$value": ["newest", 10485797, 0] }, "status": 201, "answer": { "name": { "$kept": "largest" } } },
+        { "do": "PUT /api/blobs/{unused}.enc", "body": { "$value": ["newest", 10485798, 0] }, "status": 413, "answer": { "key": { "$absent": true }, "error": { "$any": "text" } } }
+      ]
+    },
+    {
+      "name": "the image routes answer 405 to a method other than PUT and GET, and do not delete an image",
+      "given": { "key": null, "lines": ["{png}"] },
+      "steps": [
+        { "do": "PUT /api/blobs/{png}", "body": { "$image": [100, 7] }, "status": 201, "answer": { "name": { "$kept": "png" } } },
+        { "do": "DELETE /api/blobs/{png}", "status": 405 },
+        { "do": "POST /api/blobs/{png}", "body": { "$image": [100, 7] }, "status": 405 },
+        { "do": "GET /api/blobs/{png}", "status": 200, "bytes": { "$image": [100, 7] }, "type": "image/png" }
+      ]
+    }
+  ]
+}

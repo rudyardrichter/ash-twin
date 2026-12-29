@@ -1,0 +1,25 @@
+.author-ink {
+	--author-rest: light-dark(hsl(from var(--author) h 34% 45%), hsl(from var(--author) h 36% 66%));
+	--author-full: light-dark(hsl(from var(--author) h 64% 40%), hsl(from var(--author) h 76% 72%));
+	--author-wash: light-dark(
+		hsl(from var(--author) h 60% 50% / 0.09),
+		hsl(from var(--author) h 60% 60% / 0.12)
+	);
+	/* A control in an author's hue opts out of the glow with `text-shadow: none`. */
+	--author-glow: light-dark(transparent, hsl(from var(--author) h 70% 60% / 0.4));
+	text-shadow: 0 0 8px var(--author-glow);
+}
+
+/* CodeMirror's highlighter underlines the title inside the mark in ink, which
+   must take the author's color and offset or two lines show. */
+.author-ink.anchor,
+.author-ink.anchor * {
+	text-decoration: underline 1px var(--author-rest);
+	text-underline-offset: 3px;
+}
+/* WebKit doesn't draw a decoration across the space word-spacing adds,
+   and the justified paragraph editor sets word-spacing on every line. */
+[data-kp] .author-ink.anchor {
+	text-decoration: none;
+	border-bottom: 1px solid var(--author-rest);
+}

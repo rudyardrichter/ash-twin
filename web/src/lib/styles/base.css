@@ -1,0 +1,73 @@
+/* Import in +layout.svelte, after tokens.css. Components shouldn't undo these
+   defaults. */
+
+html {
+	-webkit-text-size-adjust: 100%;
+	font-family: var(--sans);
+}
+
+body {
+	margin: 0;
+	background: var(--ground);
+	color: var(--ink);
+	overscroll-behavior: none;
+	-webkit-tap-highlight-color: transparent;
+	-webkit-font-smoothing: antialiased;
+}
+
+button,
+a,
+[role='button'] {
+	touch-action: manipulation;
+	-webkit-touch-callout: none;
+}
+
+button {
+	user-select: none;
+	min-height: var(--tap-target);
+}
+
+/* `!important` so it wins over the color each list gives its titles. */
+.draft-label {
+	color: var(--muted) !important;
+}
+
+/* Anything below 16px makes iOS Safari zoom the page on focus. */
+input,
+select,
+textarea {
+	font-size: max(16px, calc(1rem * var(--ui-scale)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		transition-duration: 0.01ms !important;
+	}
+}
+
+/* Marks, on the page behind the settings sheet, what the selected row changes.
+   Settings.svelte sets the attribute. */
+:root[data-settings-mark='serif'] #stack .body[data-note],
+:root[data-settings-mark='noteSize'] #stack .body[data-note],
+:root[data-settings-mark='justify'] #stack .body[data-note],
+:root[data-settings-mark='breaks'] #stack .body[data-note],
+:root[data-settings-mark='bullets'] #stack .body[data-note] > ul,
+:root[data-settings-mark='serifH'] #stack .body :is(h1, h2, h3, h4, h5, h6),
+:root[data-settings-mark='headingSize'] #stack .body :is(h1, h2, h3, h4, h5, h6),
+:root[data-settings-mark='serifT'] #stack header .title,
+:root[data-settings-mark='titleSize'] #stack header .title,
+:root[data-settings-mark='listTitles'] #stack :is(.rows, .backlinks),
+:root[data-settings-mark='listSize'] #stack :is(.rows, .backlinks),
+:root[data-settings-mark='tables'] #stack .tablewrap,
+:root[data-settings-mark='sans'] #nav,
+:root[data-settings-mark='uiSize'] #nav,
+:root[data-settings-mark='uiBox'] #nav,
+:root[data-settings-mark='nav'] #nav,
+:root[data-settings-mark='twins'] #nav .twins,
+:root[data-settings-mark='gutter'] #stack :is(.tab, .vtab, .spine-title) {
+	outline: 1.5px dashed var(--brass);
+	outline-offset: -3px;
+}

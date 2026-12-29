@@ -1,0 +1,60 @@
+# Copy to ~/.config/ashtwin/ashtwin.toml, or set ASHTWIN_CONFIG to the path of
+# a copy, and adjust. The file must exist, but every key is optional; the
+# values below are the defaults. Unknown keys are a startup error.
+# Secrets don't go here. They come from the environment or from systemd
+# credentials.
+
+[server]
+# Without [auth], loopback or a tailnet address (100.64.0.0/10) only; any
+# other bind is a startup error.
+bind = "127.0.0.1:7777"
+# Built web app to serve at / (SPA fallback to its index.html). Unset means
+# no static serving. In dev, vite serves the app and proxies /api here.
+# Relative paths resolve against this file's directory; the directory must
+# exist at startup.
+# web_dist = "web/build"
+# Stop spawning the worker that rewrites [[Old Title]] links after a rename.
+# Rename obligations then stay pending, and /healthz fails.
+# disable_rename_worker = true
+# A pass over every note after the bind. "dry-run" logs how many notes and
+# owners each mechanical cause touches, with no bodies or titles.
+# markdown_rewrite = "dry-run"
+# Where the sign-in rate limiter reads each client's address: "peer" or
+# "x-forwarded-for" (the last entry, for use behind a proxy that always sets
+# it). Behind a proxy, "peer" puts every client in one bucket.
+client_ip = "peer"
+
+[storage]
+# Relative paths resolve against this file's directory, not the server's cwd.
+db_path = "ashtwin.db"
+# A separate file, so restoring the notes never resurrects a revoked session.
+auth_db_path = "auth.db"
+# "gs://bucket" for GCS (credentials via GOOGLE_APPLICATION_CREDENTIALS,
+# like litestream's), or a plain path for a local directory, created at
+# startup. A local directory is backed up by nothing, so the server won't
+# start with one if the config also sets litestream_metrics_addr.
+media_store = "blobs"
+# May only raise the 10 MiB default.
+# media_max_bytes = 33554432
+# litestream's metrics listener (`addr:` in litestream.yml). When set,
+# /healthz gains a `replication` check that fails when the replica stops
+# keeping up with the shadow WAL. Leave unset when no litestream runs.
+# litestream_metrics_addr = "127.0.0.1:9090"
+# Where the server logs each person's key list and user keys: "gs://bucket"
+# or a plain path, as media_store, and never the same store. Unset means the
+# server doesn't offer encryption. With it set, the server requires [auth]
+# and the secret ASHTWIN_NONCE_SECRET, 32 characters or more, as a systemd
+# credential or in the environment. Grant the bucket's account create, read
+# and list everywhere, but only grant delete under anchors/.
+# key_store = "gs://ashtwin-keys"
+
+# Unset means no accounts, and the tailnet is the boundary. With it set, every
+# /api route and the sync socket require a signed-in user, and
+# `ashtwin-server user add <handle> --name "<name>"` prints an invite.
+# public_origin is the WebAuthn origin; moving it to another host orphans
+# every passkey. Apps such as Claude can connect to an account once you add
+# them with `curl -fsS "$URL" | ashtwin-server client add-url "$URL"`, where
+# URL is the address of the app's client metadata.
+# [auth]
+# public_origin = "https://ashtwin.net"
+# extra_origins = ["http://localhost:5173"]

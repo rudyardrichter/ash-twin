@@ -1,0 +1,162 @@
+[
+ {
+  "name": "an empty open task",
+  "input": "- [ ]\n",
+  "html": "<ul>\n<li><input type=\"checkbox\" disabled=\"\" /> </li>\n</ul>\n"
+ },
+ {
+  "name": "an empty done task with trailing spaces",
+  "input": "- [x]   \n",
+  "html": "<ul>\n<li><input type=\"checkbox\" checked=\"\" disabled=\"\" /> </li>\n</ul>\n"
+ },
+ {
+  "name": "empty and written tasks in one list",
+  "input": "- [ ] a\n- [ ]\n- [x] b\n",
+  "html": "<ul>\n<li><input type=\"checkbox\" disabled=\"\" /> a</li>\n<li><input type=\"checkbox\" disabled=\"\" /> </li>\n<li><input type=\"checkbox\" checked=\"\" disabled=\"\" /> b</li>\n</ul>\n"
+ },
+ {
+  "name": "a bracket pair with text but no space is not a task",
+  "input": "- [ ]a\n",
+  "html": "<ul>\n<li>[ ]a</li>\n</ul>\n"
+ },
+ {
+  "name": "an image between two lines of text",
+  "input": "text\n![alt](https://e.com/i.png)\nmore\n",
+  "html": "<p>text<br />\n<a href=\"https://e.com/i.png\">alt</a><br />\nmore</p>\n"
+ },
+ {
+  "name": "an HTML tag is text",
+  "input": "Vec<u8> and <div>[[Foo]]</div>\n",
+  "html": "<p>Vec&lt;u8&gt; and &lt;div&gt;<a class=\"wikilink\" data-title=\"Foo\">Foo</a>&lt;/div&gt;</p>\n"
+ },
+ {
+  "name": "an HTML block is a paragraph",
+  "input": "<div>\nhi\n</div>\n",
+  "html": "<p>&lt;div&gt;<br />\nhi<br />\n&lt;/div&gt;</p>\n"
+ },
+ {
+  "name": "an autolink still links",
+  "input": "<https://e.com> and <a@b.co>\n",
+  "html": "<p><a href=\"https://e.com\">https://e.com</a> and <a href=\"mailto:a@b.co\">a@b.co</a></p>\n"
+ },
+ {
+  "name": "a javascript link draws as text",
+  "input": "[x](javascript:alert(1))\n",
+  "html": "<p>x</p>\n"
+ },
+ {
+  "name": "a relative link draws as text",
+  "input": "[x](notes/a.md) and [y](#top)\n",
+  "html": "<p>x and y</p>\n"
+ },
+ {
+  "name": "http, https and mailto links draw",
+  "input": "[a](http://e.com) [b](HTTPS://e.com) [c](mailto:a@b.co)\n",
+  "html": "<p><a href=\"http://e.com\">a</a> <a href=\"HTTPS://e.com\">b</a> <a href=\"mailto:a@b.co\">c</a></p>\n"
+ },
+ {
+  "name": "an xmpp autolink draws as text",
+  "input": "xmpp:a@b.co\n",
+  "html": "<p>xmpp:a@b.co</p>\n"
+ },
+ {
+  "name": "a www autolink draws",
+  "input": "www.e.com\n",
+  "html": "<p><a href=\"http://www.e.com\">www.e.com</a></p>\n"
+ },
+ {
+  "name": "a remote image draws as a link with its alt text",
+  "input": "![a cat](https://e.com/cat.png)\n",
+  "html": "<p><a href=\"https://e.com/cat.png\">a cat</a></p>\n"
+ },
+ {
+  "name": "a remote image with no alt text shows its host",
+  "input": "![](https://e.com/cat.png)\n",
+  "html": "<p><a href=\"https://e.com/cat.png\">e.com</a></p>\n"
+ },
+ {
+  "name": "a relative image draws as its alt text",
+  "input": "![a cat](cat.png)\n",
+  "html": "<p>a cat</p>\n"
+ },
+ {
+  "name": "a definition renders where it is written",
+  "input": "a[^1] b\n\n[^1]: the note\n\nafter\n",
+  "html": "<p>a<sup class=\"footnote-ref\"><a href=\"#fn-1\" id=\"fnref-1\" data-footnote-ref>1</a></sup> b</p>\n<div class=\"footnote\" id=\"fn-1\" data-number=\"1\">\n<p>the note</p>\n</div>\n<p>after</p>\n"
+ },
+ {
+  "name": "an unreferenced definition renders unnumbered",
+  "input": "[^x]: nobody points here\n",
+  "html": "<div class=\"footnote\">\n<p>nobody points here</p>\n</div>\n"
+ },
+ {
+  "name": "a reference with no definition is text",
+  "input": "a[^nope]\n",
+  "html": "<p>a[^nope]</p>\n"
+ },
+ {
+  "name": "labels match without regard to case",
+  "input": "a[^Note]\n\n[^note]: hi\n",
+  "html": "<p>a<sup class=\"footnote-ref\"><a href=\"#fn-note\" id=\"fnref-note\" data-footnote-ref>1</a></sup></p>\n<div class=\"footnote\" id=\"fn-note\" data-number=\"1\">\n<p>hi</p>\n</div>\n"
+ },
+ {
+  "name": "a link reference definition draws as a muted line",
+  "input": "[1]: https://e.com\n\nsee [it][1]\n",
+  "html": "<p class=\"link-definition\">[1]: https://e.com</p>\n<p>see <a href=\"https://e.com\">it</a></p>\n"
+ },
+ {
+  "name": "an escaped pipe in a cell's code span renders as a pipe",
+  "input": "| a |\n| - |\n| `\\|` |\n",
+  "html": "<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><code>|</code></td>\n</tr>\n</tbody>\n</table>\n"
+ },
+ {
+  "name": "an escaped pipe in a cell's text renders as a pipe",
+  "input": "| a |\n| - |\n| x \\| y |\n",
+  "html": "<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>x | y</td>\n</tr>\n</tbody>\n</table>\n"
+ },
+ {
+  "name": "an escaped pipe in a cell's wikilink is the alias bar",
+  "input": "| a |\n| - |\n| [[A\\|b]] |\n",
+  "html": "<table>\n<thead>\n<tr>\n<th>a</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td><a class=\"wikilink\" data-title=\"A\">b</a></td>\n</tr>\n</tbody>\n</table>\n"
+ },
+ {
+  "name": "a remote image inside a link draws as its label",
+  "input": "[![b](https://img.io/b.svg)](https://ci.io)\n",
+  "html": "<p><a href=\"https://ci.io\">b</a></p>\n"
+ },
+ {
+  "name": "a footnote reference inside a link draws its number alone",
+  "input": "[a[^1]](https://x.io)\n\n[^1]: n\n",
+  "html": "<p><a href=\"https://x.io\">a<sup class=\"footnote-ref\">1</sup></a></p>\n<div class=\"footnote\" id=\"fn-1\" data-number=\"1\">\n<p>n</p>\n</div>\n"
+ },
+ {
+  "name": "an autolink inside link text draws as text",
+  "input": "[<https://a.io>](https://b.io)\n",
+  "html": "<p><a href=\"https://b.io\">https://a.io</a></p>\n"
+ },
+ {
+  "name": "a second definition of a label draws without an id",
+  "input": "a[^1]\n\n[^1]: first\n\n[^1]: second\n",
+  "html": "<p>a<sup class=\"footnote-ref\"><a href=\"#fn-1\" id=\"fnref-1\" data-footnote-ref>1</a></sup></p>\n<div class=\"footnote\" id=\"fn-1\" data-number=\"1\">\n<p>first</p>\n</div>\n<div class=\"footnote\">\n<p>second</p>\n</div>\n"
+ },
+ {
+  "name": "a newline inside a paragraph is a line break",
+  "input": "a\nb\n",
+  "html": "<p>a<br />\nb</p>\n"
+ },
+ {
+  "name": "a hard break draws one line break, as a soft break does",
+  "input": "a  \nb\\\nc\n",
+  "html": "<p>a<br />\nb<br />\nc</p>\n"
+ },
+ {
+  "name": "an item's continuation line is a line break",
+  "input": "- a\n  b\n",
+  "html": "<ul>\n<li>a<br />\nb</li>\n</ul>\n"
+ },
+ {
+  "name": "a lazy line in a quote is a line break",
+  "input": "> a\nb\n",
+  "html": "<blockquote>\n<p>a<br />\nb</p>\n</blockquote>\n"
+ }
+]

@@ -1,0 +1,662 @@
+[
+	{
+		"name": "a plain paragraph link",
+		"input": "see [[Alpha]] and [[Beta]]",
+		"links": [
+			{
+				"title": "Alpha",
+				"start": 6,
+				"end": 11
+			},
+			{
+				"title": "Beta",
+				"start": 20,
+				"end": 24
+			}
+		]
+	},
+	{
+		"name": "adjacent links",
+		"input": "[[a]][[b]]",
+		"links": [
+			{
+				"title": "a",
+				"start": 2,
+				"end": 3
+			},
+			{
+				"title": "b",
+				"start": 7,
+				"end": 8
+			}
+		]
+	},
+	{
+		"name": "an unclosed opener is not a link",
+		"input": "[[unclosed",
+		"links": []
+	},
+	{
+		"name": "a lone bracket run is not a link",
+		"input": "[a[b]",
+		"links": []
+	},
+	{
+		"name": "an empty span is not a link",
+		"input": "[[]]",
+		"links": []
+	},
+	{
+		"name": "the target may hold openers",
+		"input": "[[[a]]",
+		"links": [
+			{
+				"title": "[a",
+				"start": 2,
+				"end": 4
+			}
+		]
+	},
+	{
+		"name": "a second opener starts the link",
+		"input": "[[a[[b]]",
+		"links": [
+			{
+				"title": "b",
+				"start": 5,
+				"end": 6
+			}
+		]
+	},
+	{
+		"name": "the innermost doubled opener starts the link",
+		"input": "[[[[a]]",
+		"links": [
+			{
+				"title": "[a",
+				"start": 3,
+				"end": 5
+			}
+		]
+	},
+	{
+		"name": "an unclosed opener leaves the next link on its line",
+		"input": "[[oops see [[Real]] now",
+		"links": [
+			{
+				"title": "Real",
+				"start": 13,
+				"end": 17
+			}
+		]
+	},
+	{
+		"name": "an unclosed opener cannot hide a span's closer",
+		"input": "*http://x[[a*[[b]]",
+		"links": [
+			{
+				"title": "b",
+				"start": 15,
+				"end": 16
+			}
+		]
+	},
+	{
+		"name": "the first close must be doubled",
+		"input": "[[a]b]] [[c]]",
+		"links": [
+			{
+				"title": "c",
+				"start": 10,
+				"end": 11
+			}
+		]
+	},
+	{
+		"name": "case is preserved",
+		"input": "[[MiXeD Case]] and [[mixed case]]",
+		"links": [
+			{
+				"title": "MiXeD Case",
+				"start": 2,
+				"end": 12
+			},
+			{
+				"title": "mixed case",
+				"start": 21,
+				"end": 31
+			}
+		]
+	},
+	{
+		"name": "an empty body has no links",
+		"input": "",
+		"links": []
+	},
+	{
+		"name": "a pipe opens an alias",
+		"input": "ask [[Flower Child Imani SL34|Imani]] first",
+		"links": [
+			{
+				"title": "Flower Child Imani SL34",
+				"start": 6,
+				"end": 29
+			}
+		]
+	},
+	{
+		"name": "the first pipe wins",
+		"input": "[[A|b|c]] and [[B|]]",
+		"links": [
+			{
+				"title": "A",
+				"start": 2,
+				"end": 3
+			},
+			{
+				"title": "B",
+				"start": 16,
+				"end": 17
+			}
+		]
+	},
+	{
+		"name": "both halves of a pipe are trimmed",
+		"input": "[[Some note | shown]]",
+		"links": [
+			{
+				"title": "Some note",
+				"start": 2,
+				"end": 11
+			}
+		]
+	},
+	{
+		"name": "an unpiped target keeps its spaces",
+		"input": "[[ A ]]",
+		"links": [
+			{
+				"title": " A ",
+				"start": 2,
+				"end": 5
+			}
+		]
+	},
+	{
+		"name": "an empty target half is not a link",
+		"input": "[[|a]] [[  |b]] [[c]]",
+		"links": [
+			{
+				"title": "c",
+				"start": 18,
+				"end": 19
+			}
+		]
+	},
+	{
+		"name": "an inline code span is literal",
+		"input": "`[[Not a link]]` but [[Real]]",
+		"links": [
+			{
+				"title": "Real",
+				"start": 23,
+				"end": 27
+			}
+		]
+	},
+	{
+		"name": "an unclosed backtick is literal",
+		"input": "a ` stray [[Real]]",
+		"links": [
+			{
+				"title": "Real",
+				"start": 12,
+				"end": 16
+			}
+		]
+	},
+	{
+		"name": "a fence excludes its body",
+		"input": "```\n[[In code]]\n```\n[[After]]",
+		"links": [
+			{
+				"title": "After",
+				"start": 22,
+				"end": 27
+			}
+		]
+	},
+	{
+		"name": "a four-backtick fence embeds three",
+		"input": "````\n```\n[[still code]]\n````\n[[After]]",
+		"links": [
+			{
+				"title": "After",
+				"start": 31,
+				"end": 36
+			}
+		]
+	},
+	{
+		"name": "an unclosed fence runs to the end",
+		"input": "```\n[[unclosed fence eats everything]]",
+		"links": []
+	},
+	{
+		"name": "a space before the info string is prose",
+		"input": "``` see [[Real]]",
+		"links": [
+			{
+				"title": "Real",
+				"start": 10,
+				"end": 14
+			}
+		]
+	},
+	{
+		"name": "a wikilink outranks an mdlink at the same bracket",
+		"input": "[[Wiki]](https://example.com)",
+		"links": [
+			{
+				"title": "Wiki",
+				"start": 2,
+				"end": 6
+			}
+		]
+	},
+	{
+		"name": "an mdlink target swallows a span",
+		"input": "[text](https://ex.com/[[Foo]]) and [[Real]]",
+		"links": [
+			{
+				"title": "Real",
+				"start": 37,
+				"end": 41
+			}
+		]
+	},
+	{
+		"name": "a footnote label swallows a span",
+		"input": "[^x[[Foo]] and [[Real]]",
+		"links": [
+			{
+				"title": "Real",
+				"start": 17,
+				"end": 21
+			}
+		]
+	},
+	{
+		"name": "a bare URL swallows a span",
+		"input": "see https://ex.com/[[Foo]] and [[Real]]",
+		"links": [
+			{
+				"title": "Real",
+				"start": 33,
+				"end": 37
+			}
+		]
+	},
+	{
+		"name": "a link inside strong is still a link",
+		"input": "**bold [[Inner]] text**",
+		"links": [
+			{
+				"title": "Inner",
+				"start": 9,
+				"end": 14
+			}
+		]
+	},
+	{
+		"name": "a delimiter inside a title cannot halve the link",
+		"input": "~~a [[Note]] b~~",
+		"links": [
+			{
+				"title": "Note",
+				"start": 6,
+				"end": 10
+			}
+		]
+	},
+	{
+		"name": "a paragraph joins its lines",
+		"input": "[[a]]\n[[b]]",
+		"links": [
+			{
+				"title": "a",
+				"start": 2,
+				"end": 3
+			},
+			{
+				"title": "b",
+				"start": 8,
+				"end": 9
+			}
+		]
+	},
+	{
+		"name": "a link wraps inside a paragraph",
+		"input": "see [[Design\nNotes]] here",
+		"links": [
+			{
+				"title": "Design Notes",
+				"start": 6,
+				"end": 18
+			}
+		]
+	},
+	{
+		"name": "a wrapped link keeps the continuation's indent",
+		"input": "see [[Design\n   Notes]] here",
+		"links": [
+			{
+				"title": "Design    Notes",
+				"start": 6,
+				"end": 21
+			}
+		]
+	},
+	{
+		"name": "a link wraps over three lines",
+		"input": "[[A\nB\nC]]",
+		"links": [
+			{
+				"title": "A B C",
+				"start": 2,
+				"end": 7
+			}
+		]
+	},
+	{
+		"name": "a wrapped title is byte-ranged, not char-ranged",
+		"input": "[[Café\nau lait]] and [[日本語]]",
+		"links": [
+			{
+				"title": "Café au lait",
+				"start": 2,
+				"end": 15
+			},
+			{
+				"title": "日本語",
+				"start": 24,
+				"end": 33
+			}
+		]
+	},
+	{
+		"name": "a blank line ends the paragraph",
+		"input": "see [[Design\n\nNotes]] here",
+		"links": []
+	},
+	{
+		"name": "an unclosed span dies at the blank line",
+		"input": "[[oops\n\nsee [[Real]]",
+		"links": [
+			{
+				"title": "Real",
+				"start": 14,
+				"end": 18
+			}
+		]
+	},
+	{
+		"name": "an unclosed opener leaves the paragraph's next link",
+		"input": "[[oops\nsee [[Real]]",
+		"links": [
+			{
+				"title": "Real",
+				"start": 13,
+				"end": 17
+			}
+		]
+	},
+	{
+		"name": "a list item ends the paragraph",
+		"input": "see [[Design\n- Notes]] here",
+		"links": []
+	},
+	{
+		"name": "a heading ends the paragraph",
+		"input": "see [[Design\n# Notes]] here",
+		"links": []
+	},
+	{
+		"name": "a rule ends the paragraph",
+		"input": "see [[Design\n---\nNotes]] here",
+		"links": []
+	},
+	{
+		"name": "a fence ends the paragraph",
+		"input": "see [[Design\n```\nNotes]] here",
+		"links": []
+	},
+	{
+		"name": "an image line ends the paragraph",
+		"input": "see [[Design\n![a](0123456789abcdef0123456789abcdef-1x1.png)\nNotes]] here",
+		"links": []
+	},
+	{
+		"name": "a link wraps inside a quote",
+		"input": "> see [[Design\n> Notes]] here",
+		"links": [
+			{
+				"title": "Design Notes",
+				"start": 8,
+				"end": 22
+			}
+		]
+	},
+	{
+		"name": "a quote drops its blank lines from the join",
+		"input": "> [[Foo\n>\n> Bar]]",
+		"links": [
+			{
+				"title": "Foo Bar",
+				"start": 4,
+				"end": 15
+			}
+		]
+	},
+	{
+		"name": "a heading marker inside a quote is text",
+		"input": "> [[Foo\n> # Bar]]",
+		"links": [
+			{
+				"title": "Foo # Bar",
+				"start": 4,
+				"end": 15
+			}
+		]
+	},
+	{
+		"name": "a line without a marker ends the quote",
+		"input": "> see [[Design\nNotes]] here",
+		"links": []
+	},
+	{
+		"name": "a fence inside a quote is an inline code span",
+		"input": "> ```\n> [[Foo]]\n> ```",
+		"links": []
+	},
+	{
+		"name": "a fence under a quote still excludes its body",
+		"input": "> text\n```\n[[Foo]]\n```",
+		"links": []
+	},
+	{
+		"name": "headings and footnote definitions carry links",
+		"input": "# [[Head]]\n\n[^a]: see [[Note]]",
+		"links": [
+			{
+				"title": "Head",
+				"start": 4,
+				"end": 8
+			},
+			{
+				"title": "Note",
+				"start": 24,
+				"end": 28
+			}
+		]
+	},
+	{
+		"name": "list items do not join",
+		"input": "- [[One]]\n- [ ] [[Two]]\n- [[Three\n  Four]]",
+		"links": [
+			{
+				"title": "One",
+				"start": 4,
+				"end": 7
+			},
+			{
+				"title": "Two",
+				"start": 18,
+				"end": 21
+			}
+		]
+	},
+	{
+		"name": "table cells carry links",
+		"input": "| [[A]] | b |\n| --- | --- |\n| c | [[D]] |",
+		"links": [
+			{
+				"title": "A",
+				"start": 4,
+				"end": 5
+			},
+			{
+				"title": "D",
+				"start": 36,
+				"end": 37
+			}
+		]
+	},
+	{
+		"name": "a pipe splits a table cell before the link parses",
+		"input": "| [[A|b]] |\n|---|---|",
+		"links": []
+	},
+	{
+		"name": "only a 1. marker interrupts a paragraph",
+		"input": "see [[Design\n1984. Notes]] here",
+		"links": [
+			{
+				"title": "Design 1984. Notes",
+				"start": 6,
+				"end": 24
+			}
+		]
+	},
+	{
+		"name": "a 1. marker does interrupt one",
+		"input": "see [[Design\n1. Notes]] here",
+		"links": []
+	},
+	{
+		"name": "a carriage return keeps a heading prose",
+		"input": "# see [[Foo\r\nBar]] done",
+		"links": [
+			{
+				"title": "Foo\r Bar",
+				"start": 8,
+				"end": 16
+			}
+		]
+	},
+	{
+		"name": "a styled span cuts a bare URL short",
+		"input": "*see http://*[[Note]] here",
+		"links": [
+			{
+				"title": "Note",
+				"start": 15,
+				"end": 19
+			}
+		]
+	},
+	{
+		"name": "a lone byte order mark is a blank line",
+		"input": "see [[Foo\n﻿\nBar]] here",
+		"links": []
+	},
+	{
+		"name": "a lone U+0085 is not a blank line",
+		"input": "see [[Foo\n\nBar]] here",
+		"links": [
+			{
+				"title": "Foo  Bar",
+				"start": 6,
+				"end": 16
+			}
+		]
+	},
+	{
+		"name": "an indent that skips a level keeps source order",
+		"input": "- [[A]]\n    - [[B]]\n  - [[C]]",
+		"links": [
+			{
+				"title": "A",
+				"start": 4,
+				"end": 5
+			},
+			{
+				"title": "B",
+				"start": 16,
+				"end": 17
+			},
+			{
+				"title": "C",
+				"start": 26,
+				"end": 27
+			}
+		]
+	},
+	{
+		"name": "a deeper skipped indent keeps source order",
+		"input": "- [[A]]\n  - [[B]]\n      - [[C]]\n  - [[D]]\n- [[E]]",
+		"links": [
+			{
+				"title": "A",
+				"start": 4,
+				"end": 5
+			},
+			{
+				"title": "B",
+				"start": 14,
+				"end": 15
+			},
+			{
+				"title": "C",
+				"start": 28,
+				"end": 29
+			},
+			{
+				"title": "D",
+				"start": 38,
+				"end": 39
+			},
+			{
+				"title": "E",
+				"start": 46,
+				"end": 47
+			}
+		]
+	},
+	{
+		"name": "an open bracket before an mdlink in code leaves the code span",
+		"input": "[0, 1) and `[t](https://x.y)` per [[Links]] or `foo`",
+		"links": [
+			{
+				"title": "Links",
+				"start": 36,
+				"end": 41
+			}
+		]
+	},
+	{
+		"name": "an open bracket and a code span around an mdlink",
+		"input": "[a ` [b](https://x.y) [[Note]] `",
+		"links": []
+	}
+]

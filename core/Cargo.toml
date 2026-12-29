@@ -1,0 +1,47 @@
+[package]
+name = "ashtwin-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Exposes Db::connect_temp for tests in dependent crates; never enable
+# outside dev-dependencies.
+test-util = ["dep:tempfile"]
+
+[dependencies]
+ashtwin-markdown = { path = "../markdown" }
+base64 = { workspace = true }
+ed25519-dalek = { workspace = true }
+hmac = { workspace = true }
+object_store = { workspace = true }
+p256 = { workspace = true }
+rand = { workspace = true }
+rsa = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+sqlx = { workspace = true }
+tempfile = { workspace = true, optional = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+ulid = { workspace = true }
+unicode-properties = { workspace = true }
+yrs = { workspace = true }
+
+[dev-dependencies]
+# Turns on test-util for this crate's tests/ dir (cfg(test) doesn't
+# reach integration tests).
+ashtwin-core = { path = ".", features = ["test-util"] }
+criterion = { workspace = true }
+proptest = { workspace = true }
+tempfile = { workspace = true }
+tokio = { workspace = true }
+
+[[bench]]
+name = "engine"
+harness = false

@@ -1,0 +1,26 @@
+/* Shared by the note menu (NotePane), the line menu (LineMenu) and the format
+   menu (FormatMenu); each places its own card. */
+.menu-card {
+	min-width: 150px;
+	padding: 4px;
+	display: flex;
+	flex-direction: column;
+	background: var(--surface);
+	border: 1px solid var(--hairline);
+	border-radius: var(--radius-md);
+	box-shadow: 0 8px 24px var(--sheet-shadow);
+}
+.menu-card .item {
+	font: 400 calc(12.5px * var(--ui-scale)) var(--mono);
+	color: var(--ink);
+	text-align: left;
+	background: none;
+	border: 0;
+	border-radius: var(--radius-sm);
+	padding: 6px 10px;
+	cursor: pointer;
+	min-height: 0;
+}
+.menu-card .item.sel {
+	background: var(--cursorbg);
+}

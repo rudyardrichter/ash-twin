@@ -1,0 +1,384 @@
+{
+  "about": "Cases for the routes of an encrypted note. server/tests/log_contract.rs runs each case against the real routes, and web/src/lib/notes/log-contract.svelte.spec.ts runs each against the fake of web/src/lib/notes/encrypted-testing.ts, so the fake cannot answer in another way than the server where a case looks. A case starts with a server that does not have a note. `given.key` names the person's newest user key in `with`, and null is a person who does not have a key list. `given.plain` makes a note that is not encrypted, and `{plain}` is its id. A step is one request. `do` is its method and its path, with `{name}` for a value of `with` or for one that an earlier step kept. `status` is the status that the request must get. `answer` is the part of the JSON body that the request must get: an object must have each key that the case names, and a list must have these elements in this order and must not have others. `keep` names parts of the answer for the steps that follow. `{\"$value\": [key, len, fill]}` is the base64 of an encrypted value: the byte 0x01, the 8 bytes of the key id that `with` has under that name, and then the fill byte up to `len` bytes. A fourth number replaces the byte 0x01. `{\"$kept\": name}` is a value of `with` or a kept one. In an answer, `{\"$any\": \"tag\"}` is the base64 of 8 bytes, `{\"$any\": \"text\"}` is a string and `{\"$any\": \"number\"}` is a number. `{\"$absent\": true}` is a key that the answer must not have. `{\"$has\": [...]}` is a list that has an element for each of these. A case with `runs` is one that only that side can run, and `why` says why.",
+  "with": {
+    "note": "01k0aaaaaaaaaaaaaaaaaaaaaa",
+    "newest": "0011223344556677",
+    "other": "8899aabbccddeeff"
+  },
+  "cases": [
+    {
+      "name": "a first snapshot with create makes the note, and a pull of the whole log has each entry",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 200, "answer": { "seq": 0, "tag": { "$any": "tag" } }, "keep": { "t0": "tag" } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 2] }, "edit": true }, "status": 200, "answer": { "seq": 1, "tag": { "$any": "tag" } }, "keep": { "t1": "tag" } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 3] }, "edit": false }, "status": 200, "answer": { "seq": 2, "tag": { "$any": "tag" } }, "keep": { "t2": "tag" } },
+        { "do": "GET /api/notes/{note}/encrypted?after=-1", "status": 200, "answer": { "seq": 2, "reset": { "$absent": true }, "entries": [
+          { "seq": 0, "tag": { "$kept": "t0" }, "through": -1, "blob": { "$value": ["newest", 64, 1] } },
+          { "seq": 1, "tag": { "$kept": "t1" }, "through": null, "blob": { "$value": ["newest", 40, 2] } },
+          { "seq": 2, "tag": { "$kept": "t2" }, "through": null, "blob": { "$value": ["newest", 40, 3] } }
+        ] } }
+      ]
+    },
+    {
+      "name": "a pull from a cursor has the entries after it, and does not have one at the last seq",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 200, "answer": { "seq": 0 }, "keep": { "t0": "tag" } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 2] }, "edit": true }, "status": 200, "answer": { "seq": 1 }, "keep": { "t1": "tag" } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 3] }, "edit": true }, "status": 200, "answer": { "seq": 2 }, "keep": { "t2": "tag" } },
+        { "do": "GET /api/notes/{note}/encrypted?after=0&tag={t0}", "status": 200, "answer": { "seq": 2, "entries": [
+          { "seq": 1, "tag": { "$kept": "t1" }, "through": null, "blob": { "$value": ["newest", 40, 2] } },
+          { "seq": 2, "tag": { "$kept": "t2" }, "through": null, "blob": { "$value": ["newest", 40, 3] } }
+        ] } },
+        { "do": "GET /api/notes/{note}/encrypted?after=1&tag={t1}", "status": 200, "answer": { "seq": 2, "entries": [
+          { "seq": 2, "tag": { "$kept": "t2" }, "through": null, "blob": { "$value": ["newest", 40, 3] } }
+        ] } },
+        { "do": "GET /api/notes/{note}/encrypted?after=2&tag={t2}", "status": 200, "answer": { "seq": 2, "entries": [] } }
+      ]
+    },
+    {
+      "name": "a pull answers reset for another tag at the cursor, and for a cursor past the last seq",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 200, "answer": { "seq": 0 }, "keep": { "t0": "tag" } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 2] }, "edit": true }, "status": 200, "answer": { "seq": 1 }, "keep": { "t1": "tag" } },
+        { "do": "GET /api/notes/{note}/encrypted?after=0&tag={t1}", "status": 200, "answer": { "reset": true, "seq": { "$absent": true }, "entries": { "$absent": true } } },
+        { "do": "GET /api/notes/{note}/encrypted?after=2&tag={t1}", "status": 200, "answer": { "reset": true, "seq": { "$absent": true }, "entries": { "$absent": true } } },
+        { "do": "GET /api/notes/{note}/encrypted?after=9223372036854775807&tag={t1}", "status": 200, "answer": { "reset": true } },
+        { "do": "GET /api/notes/{note}/encrypted?after=1&tag={t1}", "status": 200, "answer": { "seq": 1, "entries": [] } }
+      ]
+    },
+    {
+      "name": "a snapshot is stored only at the last seq, and then it is the whole log",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 200, "answer": { "seq": 0 } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 2] }, "edit": true }, "status": 200, "answer": { "seq": 1 }, "keep": { "t1": "tag" } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 3] }, "edit": true }, "status": 200, "answer": { "seq": 2 } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": 1, "head": { "$value": ["newest", 48, 9] }, "blob": { "$value": ["newest", 64, 9] } }, "status": 409, "answer": { "seq": 2, "key": { "$absent": true }, "error": { "$any": "text" } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": 3, "head": { "$value": ["newest", 48, 9] }, "blob": { "$value": ["newest", 64, 9] } }, "status": 409, "answer": { "seq": 2, "key": { "$absent": true } } },
+        { "do": "GET /api/notes/{note}/encrypted?after=-1", "status": 200, "answer": { "seq": 2, "entries": [{ "seq": 0 }, { "seq": 1 }, { "seq": 2 }] } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": 2, "head": { "$value": ["newest", 48, 9] }, "blob": { "$value": ["newest", 64, 9] } }, "status": 200, "answer": { "seq": 3, "tag": { "$any": "tag" } }, "keep": { "t3": "tag" } },
+        { "do": "GET /api/notes/{note}/encrypted?after=-1", "status": 200, "answer": { "seq": 3, "entries": [
+          { "seq": 3, "tag": { "$kept": "t3" }, "through": 2, "blob": { "$value": ["newest", 64, 9] } }
+        ] } },
+        { "do": "GET /api/notes/{note}/encrypted?after=1&tag={t1}", "status": 200, "answer": { "seq": 3, "entries": [
+          { "seq": 3, "tag": { "$kept": "t3" }, "through": 2, "blob": { "$value": ["newest", 64, 9] } }
+        ] } },
+        { "do": "GET /api/notes/{note}/encrypted?after=1&tag={t3}", "status": 200, "answer": { "seq": 3, "reset": { "$absent": true }, "entries": [{ "seq": 3, "through": 2 }] } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 4] }, "edit": true }, "status": 200, "answer": { "seq": 4 } },
+        { "do": "GET /api/notes/{note}/encrypted?after=3&tag={t3}", "status": 200, "answer": { "seq": 4, "entries": [{ "seq": 4, "through": null }] } }
+      ]
+    },
+    {
+      "name": "create does not change a note that exists",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 200, "answer": { "seq": 0 } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 2] }, "blob": { "$value": ["newest", 64, 2] }, "create": true }, "status": 409, "answer": { "seq": 0, "key": { "$absent": true } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 2] }, "edit": true, "create": true }, "status": 200, "answer": { "seq": 1 } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": 1, "head": { "$value": ["newest", 48, 3] }, "blob": { "$value": ["newest", 64, 3] }, "create": true }, "status": 200, "answer": { "seq": 2 } },
+        { "do": "GET /api/notes/{note}/encrypted?after=-1", "status": 200, "answer": { "seq": 2, "entries": [{ "seq": 2, "through": 1 }] } }
+      ]
+    },
+    {
+      "name": "a create makes a note only from a first snapshot, at an id that parses",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 1] }, "edit": true, "create": true }, "status": 404, "answer": { "error": { "$any": "text" } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 1] }, "edit": true }, "status": 404, "answer": { "error": { "$any": "text" } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] } }, "status": 404, "answer": { "error": { "$any": "text" } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": 4, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 409, "answer": { "seq": -1, "key": { "$absent": true } } },
+        { "do": "POST /api/notes/not-an-id/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 404, "answer": { "error": { "$any": "text" } } },
+        { "do": "POST /api/notes/01K0AAAAAAAAAAAAAAAAAAAAAA/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 404, "answer": { "error": { "$any": "text" } } },
+        { "do": "POST /api/notes/81k0aaaaaaaaaaaaaaaaaaaaaa/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 404 },
+        { "do": "POST /api/notes/01k0iiiiiiiiiiiiiiiiiiiiii/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 404 },
+        { "do": "POST /api/notes/01k0llllllllllllllllllllll/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 404 },
+        { "do": "POST /api/notes/01k0oooooooooooooooooooooo/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 404 },
+        { "do": "POST /api/notes/01k0uuuuuuuuuuuuuuuuuuuuuu/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 404 },
+        { "do": "POST /api/notes/01k0aaaaaaaaaaaaaaaaaaaaa/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 404 },
+        { "do": "POST /api/notes/01k0aaaaaaaaaaaaaaaaaaaaaaa/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 404 },
+        { "do": "GET /api/notes/{note}/encrypted?after=-1", "status": 404, "answer": { "error": { "$any": "text" } } },
+        { "do": "GET /api/notes/not-an-id/encrypted?after=-1", "status": 404 },
+        { "do": "GET /api/notes/{note}", "status": 404 },
+        { "do": "POST /api/notes/7zzzzzzzzzzzzzzzzzzzzzzzzz/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 200, "answer": { "seq": 0 } },
+        { "do": "GET /api/notes/7zzzzzzzzzzzzzzzzzzzzzzzzz", "status": 200, "answer": { "id": "7zzzzzzzzzzzzzzzzzzzzzzzzz", "encrypted": true } }
+      ]
+    },
+    {
+      "name": "an id that was deleted answers 410 to a create, and 404 without create",
+      "given": { "key": "newest", "plain": true },
+      "steps": [
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 200, "answer": { "seq": 0 } },
+        { "do": "DELETE /api/notes/{note}", "status": 204 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 410, "answer": { "error": { "$any": "text" }, "seq": { "$absent": true }, "key": { "$absent": true } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 1] }, "edit": true, "create": true }, "status": 410, "answer": { "error": { "$any": "text" } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 1] }, "edit": true }, "status": 404 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] } }, "status": 404 },
+        { "do": "GET /api/notes/{note}/encrypted?after=-1", "status": 404 },
+        { "do": "GET /api/notes/{note}", "status": 410 },
+        { "do": "DELETE /api/notes/{plain}", "status": 204 },
+        { "do": "POST /api/notes/{plain}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 410 }
+      ]
+    },
+    {
+      "name": "a value under another key than the newest is 409 with the id of the newest",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 200, "answer": { "seq": 0 } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["other", 40, 2] }, "edit": true }, "status": 409, "answer": { "key": { "$kept": "newest" }, "seq": { "$absent": true }, "error": { "$any": "text" } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": 0, "head": { "$value": ["other", 48, 2] }, "blob": { "$value": ["newest", 64, 2] } }, "status": 409, "answer": { "key": { "$kept": "newest" }, "seq": { "$absent": true } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": 0, "head": { "$value": ["newest", 48, 2] }, "blob": { "$value": ["other", 64, 2] } }, "status": 409, "answer": { "key": { "$kept": "newest" }, "seq": { "$absent": true } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": 7, "head": { "$value": ["newest", 48, 2] }, "blob": { "$value": ["other", 64, 2] } }, "status": 409, "answer": { "key": { "$kept": "newest" }, "seq": { "$absent": true } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": 7, "head": { "$value": ["newest", 48, 2] }, "blob": { "$value": ["newest", 64, 2] } }, "status": 409, "answer": { "seq": 0, "key": { "$absent": true } } },
+        { "do": "GET /api/notes/{note}/encrypted?after=-1", "status": 200, "answer": { "seq": 0, "entries": [{ "seq": 0 }] } }
+      ]
+    },
+    {
+      "name": "a create under another key than the newest is 409, and does not make a note",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["other", 48, 1] }, "blob": { "$value": ["other", 64, 1] }, "create": true }, "status": 409, "answer": { "key": { "$kept": "newest" }, "seq": { "$absent": true } } },
+        { "do": "GET /api/notes/{note}", "status": 404 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 200, "answer": { "seq": 0 } }
+      ]
+    },
+    {
+      "name": "a person who does not have a key list gets a 409 with a null key",
+      "given": { "key": null },
+      "steps": [
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 409, "answer": { "key": null, "seq": { "$absent": true }, "error": { "$any": "text" } } },
+        { "do": "GET /api/notes/{note}", "status": 404 }
+      ]
+    },
+    {
+      "name": "a value of another format is 422, before the key and before the seq",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 200, "answer": { "seq": 0 } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 36, 2] }, "edit": true }, "status": 422, "answer": { "error": { "$any": "text" } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 37, 2] }, "edit": true }, "status": 200, "answer": { "seq": 1 } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 2, 2] }, "edit": true }, "status": 422, "answer": { "error": { "$any": "text" } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": "", "edit": true }, "status": 422, "answer": { "error": { "$any": "text" } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": 1, "head": { "$value": ["newest", 36, 2] }, "blob": { "$value": ["newest", 64, 2] } }, "status": 422, "answer": { "error": { "$any": "text" } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": 7, "head": { "$value": ["other", 48, 2] }, "blob": { "$value": ["newest", 64, 2, 2] } }, "status": 422, "answer": { "key": { "$absent": true }, "seq": { "$absent": true } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": 7, "head": { "$value": ["newest", 36, 2] }, "blob": { "$value": ["other", 64, 2] } }, "status": 422, "answer": { "key": { "$absent": true }, "seq": { "$absent": true } } },
+        { "do": "GET /api/notes/{note}/encrypted?after=-1", "status": 200, "answer": { "seq": 1, "entries": [{ "seq": 0 }, { "seq": 1 }] } }
+      ]
+    },
+    {
+      "name": "a body of another shape is 422, before the note is looked for, and a null edit, through or head is an absent one",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": "not base64!", "edit": true }, "status": 422, "answer": { "error": { "$any": "text" } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": "AQARIjNEVWZ3AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg", "edit": true }, "status": 422 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 2] }, "edit": null }, "status": 422 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 2] }, "edit": true, "title": "plain text" }, "status": 422 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": {}, "status": 422 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 200, "answer": { "seq": 0 } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": "not base64!", "edit": true }, "status": 422, "answer": { "error": { "$any": "text" } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": "AQARIjNEVWZ3AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg", "edit": true }, "status": 422 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": 0, "head": "not base64!", "blob": { "$value": ["newest", 64, 2] } }, "status": 422 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 2] } }, "status": 422 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 2] }, "edit": null }, "status": 422 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 2] }, "edit": "yes" }, "status": 422 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 64, 2] }, "through": 0 }, "status": 422 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 64, 2] }, "head": { "$value": ["newest", 48, 2] } }, "status": 422 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 64, 2] }, "edit": true, "through": 0, "head": { "$value": ["newest", 48, 2] } }, "status": 422 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": 0, "head": { "$value": ["newest", 48, 2] } }, "status": 422 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": "0", "head": { "$value": ["newest", 48, 2] }, "blob": { "$value": ["newest", 64, 2] } }, "status": 422 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 2] }, "edit": true, "title": "plain text" }, "status": 422 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 2] }, "edit": true, "create": "yes" }, "status": 422 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 2] }, "edit": true, "create": null }, "status": 422 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": {}, "status": 422 },
+        { "do": "GET /api/notes/{note}/encrypted?after=-1", "status": 200, "answer": { "seq": 0, "entries": [{ "seq": 0 }] } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 2] }, "edit": true, "through": null, "head": null }, "status": 200, "answer": { "seq": 1 } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": 1, "head": { "$value": ["newest", 48, 3] }, "blob": { "$value": ["newest", 64, 3] }, "edit": null }, "status": 200, "answer": { "seq": 2 } },
+        { "do": "GET /api/notes/{note}/encrypted?after=-1", "status": 200, "answer": { "seq": 2, "entries": [{ "seq": 2, "through": 1 }] } }
+      ]
+    },
+    {
+      "name": "each wrong form of after and tag is 422, before the note is looked for",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "GET /api/notes/{note}/encrypted", "status": 422, "answer": { "error": { "$any": "text" } } },
+        { "do": "GET /api/notes/{note}/encrypted?after=0", "status": 422 },
+        { "do": "GET /api/notes/{note}/encrypted?after=-2", "status": 422 },
+        { "do": "GET /api/notes/{note}/encrypted?after=-1&tag=BwcHBwcHBwc%3D", "status": 422 },
+        { "do": "GET /api/notes/{note}/encrypted?after=0&tag=not-base64", "status": 422 },
+        { "do": "GET /api/notes/{note}/encrypted?after=0&tag=BwcHBwcHBwc%3D", "status": 404 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 200, "answer": { "seq": 0 }, "keep": { "t0": "tag" } },
+        { "do": "GET /api/notes/{note}/encrypted", "status": 422, "answer": { "error": { "$any": "text" } } },
+        { "do": "GET /api/notes/{note}/encrypted?after=", "status": 422 },
+        { "do": "GET /api/notes/{note}/encrypted?after=first", "status": 422 },
+        { "do": "GET /api/notes/{note}/encrypted?after=-2", "status": 422 },
+        { "do": "GET /api/notes/{note}/encrypted?after=0.5&tag={t0}", "status": 422 },
+        { "do": "GET /api/notes/{note}/encrypted?after=9223372036854775808&tag={t0}", "status": 422 },
+        { "do": "GET /api/notes/{note}/encrypted?after=-1&tag={t0}", "status": 422 },
+        { "do": "GET /api/notes/{note}/encrypted?after=0", "status": 422 },
+        { "do": "GET /api/notes/{note}/encrypted?tag={t0}", "status": 422 },
+        { "do": "GET /api/notes/{note}/encrypted?after=0&tag=BwcHBwcHBw%3D%3D", "status": 422 },
+        { "do": "GET /api/notes/{note}/encrypted?after=0&tag=BwcHBwcHBwcH", "status": 422 },
+        { "do": "GET /api/notes/{note}/encrypted?after=0&tag=not-base64", "status": 422 },
+        { "do": "GET /api/notes/{note}/encrypted?after=0&tag=BwcHBwcHBwc", "status": 422 },
+        { "do": "GET /api/notes/{note}/encrypted?after=0&tag=BwcHBwcHBwd%3D", "status": 422 },
+        { "do": "GET /api/notes/{note}/encrypted?after=0&tag=", "status": 422 },
+        { "do": "GET /api/notes/{note}/encrypted?after=0&tag={t0}", "status": 200, "answer": { "seq": 0, "entries": [] } }
+      ]
+    },
+    {
+      "name": "a blob over 8 MiB and a head over 4 MiB are 413, before the format and the key",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 4194305, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 413, "answer": { "error": { "$any": "text" } } },
+        { "do": "GET /api/notes/{note}", "status": 404 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 200, "answer": { "seq": 0 } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 8388609, 5] }, "edit": true }, "status": 413, "answer": { "error": { "$any": "text" } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["other", 8388609, 5] }, "edit": true }, "status": 413, "answer": { "key": { "$absent": true } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 8388609, 5, 2] }, "edit": true }, "status": 413 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": 0, "head": { "$value": ["newest", 4194305, 5] }, "blob": { "$value": ["newest", 64, 5] } }, "status": 413 },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": 7, "head": { "$value": ["newest", 4194305, 5] }, "blob": { "$value": ["newest", 64, 5] } }, "status": 413, "answer": { "seq": { "$absent": true } } },
+        { "do": "GET /api/notes/{note}/encrypted?after=-1", "status": 200, "answer": { "seq": 0, "entries": [{ "seq": 0 }] } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": 0, "head": { "$value": ["newest", 4194304, 5] }, "blob": { "$value": ["newest", 8388608, 5] } }, "status": 200, "answer": { "seq": 1 } }
+      ]
+    },
+    {
+      "name": "a body over 24 MiB is 413, before its shape and before the note is looked for",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 18874350, 5] }, "edit": true }, "status": 404, "answer": { "error": { "$any": "text" } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 18874368, 5] }, "edit": true }, "status": 413, "answer": { "error": { "$any": "text" } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 18874368, 5] } }, "status": 413 },
+        { "do": "GET /api/notes/{note}", "status": 404 }
+      ]
+    },
+    {
+      "name": "the log route answers 405 to a method other than GET and POST, and does not store an entry",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 200, "answer": { "seq": 0 } },
+        { "do": "PUT /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 2] }, "edit": true }, "status": 405 },
+        { "do": "DELETE /api/notes/{note}/encrypted", "status": 405 },
+        { "do": "GET /api/notes/{note}/encrypted?after=-1", "status": 200, "answer": { "seq": 0, "entries": [{ "seq": 0 }] } }
+      ]
+    },
+    {
+      "name": "each log route answers 423 for a note that is not encrypted",
+      "given": { "key": "newest", "plain": true },
+      "steps": [
+        { "do": "GET /api/notes/{plain}/encrypted?after=-1", "status": 423, "answer": { "error": { "$any": "text" } } },
+        { "do": "POST /api/notes/{plain}/encrypted", "body": { "blob": { "$value": ["newest", 40, 1] }, "edit": true }, "status": 423, "answer": { "error": { "$any": "text" } } },
+        { "do": "POST /api/notes/{plain}/encrypted", "body": { "through": 0, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] } }, "status": 423 },
+        { "do": "POST /api/notes/{plain}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 423 },
+        { "do": "POST /api/notes/{plain}/encrypted", "body": { "blob": { "$value": ["other", 36, 1] }, "edit": true }, "status": 423 },
+        { "do": "POST /api/notes/{plain}/encrypted", "body": { "blob": "not base64!", "edit": true }, "status": 422 },
+        { "do": "GET /api/notes/{plain}/encrypted", "status": 422 },
+        { "do": "GET /api/notes/{plain}/encrypted?after=0", "status": 422 },
+        { "do": "GET /api/notes/{plain}/encrypted?after=0&tag=BwcHBwcHBwc%3D", "status": 423 },
+        { "do": "GET /api/notes/{plain}", "status": 200, "answer": { "id": { "$kept": "plain" }, "encrypted": { "$absent": true }, "head": { "$absent": true }, "head_seq": { "$absent": true } } }
+      ]
+    },
+    {
+      "name": "each plaintext route answers 423 for an encrypted note",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 200, "answer": { "seq": 0 } },
+        { "do": "PUT /api/notes/{note}", "body": { "body": "plain text" }, "status": 423, "answer": { "error": { "$any": "text" } } },
+        { "do": "PUT /api/notes/{note}", "body": { "title": "Plain" }, "status": 423 },
+        { "do": "PUT /api/notes/{note}", "body": { "tags": ["plain"] }, "status": 423 },
+        { "do": "DELETE /api/notes/{note}?if_empty=true", "status": 423, "answer": { "error": { "$any": "text" } } },
+        { "do": "GET /api/notes/{note}/state", "status": 423, "answer": { "error": { "$any": "text" } } },
+        { "do": "GET /api/notes/{note}/state?seq=0", "status": 423 },
+        { "do": "GET /api/notes/{note}/history", "status": 423, "answer": { "error": { "$any": "text" } } },
+        { "do": "PUT /api/notes/{note}/readers", "body": { "state": "public" }, "status": 423, "answer": { "error": { "$any": "text" } } },
+        { "do": "PUT /api/notes/{note}/readers", "body": { "state": "shared" }, "status": 423 },
+        { "do": "PUT /api/notes/{note}/readers", "body": { "state": "private" }, "status": 423 },
+        { "do": "GET /api/notes/{note}", "status": 200, "answer": { "id": { "$kept": "note" }, "encrypted": true, "title": "", "body": "", "tags": [], "seq": 0 } },
+        { "do": "GET /api/notes/{note}/encrypted?after=-1", "status": 200, "answer": { "seq": 0, "entries": [{ "seq": 0 }] } }
+      ]
+    },
+    {
+      "name": "the socket of an encrypted note is refused before the upgrade",
+      "runs": "server",
+      "why": "A browser does not get the status of a socket that the server refuses, and the fake of a socket is a class that each spec answers for.",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 200, "answer": { "seq": 0 } },
+        { "do": "WS /sync/{note}", "status": 423 },
+        { "do": "WS /sync/{note}?create=1", "status": 423 }
+      ]
+    },
+    {
+      "name": "a delete at a seq deletes only at the last seq",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 200, "answer": { "seq": 0 } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 2] }, "edit": true }, "status": 200, "answer": { "seq": 1 } },
+        { "do": "DELETE /api/notes/{note}?if_seq=0", "status": 409, "answer": { "seq": 1, "error": { "$any": "text" } } },
+        { "do": "DELETE /api/notes/{note}?if_seq=2", "status": 409, "answer": { "seq": 1 } },
+        { "do": "DELETE /api/notes/{note}?if_seq=-1", "status": 409, "answer": { "seq": 1 } },
+        { "do": "DELETE /api/notes/{note}?if_seq=1&if_empty=true", "status": 422, "answer": { "error": { "$any": "text" } } },
+        { "do": "DELETE /api/notes/{note}?if_seq=last", "status": 400, "answer": { "error": { "$any": "text" } } },
+        { "do": "DELETE /api/notes/{note}?if_seq=9223372036854775808", "status": 400 },
+        { "do": "DELETE /api/notes/{note}?if_seq=9223372036854775807", "status": 409, "answer": { "seq": 1 } },
+        { "do": "DELETE /api/notes/{note}?if_seq=1&if_empty=yes", "status": 400 },
+        { "do": "GET /api/notes/{note}/encrypted?after=-1", "status": 200, "answer": { "seq": 1, "entries": [{ "seq": 0 }, { "seq": 1 }] } },
+        { "do": "DELETE /api/notes/{note}?if_seq=1", "status": 204 },
+        { "do": "GET /api/notes/{note}", "status": 410 },
+        { "do": "GET /api/notes/{note}/encrypted?after=-1", "status": 404 },
+        { "do": "DELETE /api/notes/{note}?if_seq=1", "status": 404, "answer": { "error": { "$any": "text" } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 410 }
+      ]
+    },
+    {
+      "name": "a delete at a seq is 409 without seq for a note that is not encrypted, and 404 for an id that does not have a note",
+      "given": { "key": "newest", "plain": true },
+      "steps": [
+        { "do": "DELETE /api/notes/{plain}?if_seq=0", "status": 409, "answer": { "seq": { "$absent": true }, "error": { "$any": "text" } } },
+        { "do": "GET /api/notes/{plain}", "status": 200, "answer": { "id": { "$kept": "plain" } } },
+        { "do": "DELETE /api/notes/{note}?if_seq=0", "status": 404, "answer": { "error": { "$any": "text" } } },
+        { "do": "DELETE /api/notes/{note}?if_seq=-1", "status": 404 }
+      ]
+    },
+    {
+      "name": "a plain delete takes the row and its log, and the delta has a tombstone",
+      "given": { "key": "newest" },
+      "steps": [
+        { "do": "GET /api/notes", "status": 200, "answer": { "cursor": { "$any": "number" } }, "keep": { "c0": "cursor" } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 200, "answer": { "seq": 0 } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 2] }, "edit": true }, "status": 200, "answer": { "seq": 1 } },
+        { "do": "DELETE /api/notes/{note}", "status": 204 },
+        { "do": "GET /api/notes/{note}", "status": 410 },
+        { "do": "GET /api/notes/{note}/encrypted?after=-1", "status": 404 },
+        { "do": "GET /api/notes?since={c0}", "status": 200, "answer": { "notes": [], "tombstones": [{ "$kept": "note" }] } },
+        { "do": "DELETE /api/notes/{note}", "status": 404 },
+        { "do": "GET /api/notes", "status": 200, "answer": { "notes": [], "tombstones": { "$absent": true } }, "keep": { "c1": "cursor" } },
+        { "do": "GET /api/notes?since={c1}", "status": 200, "answer": { "notes": [], "tombstones": [] } }
+      ]
+    },
+    {
+      "name": "the row of an encrypted note has encrypted, head, head_seq and seq, in a listing, in a delta and alone",
+      "given": { "key": "newest", "plain": true },
+      "steps": [
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": -1, "head": { "$value": ["newest", 48, 1] }, "blob": { "$value": ["newest", 64, 1] }, "create": true }, "status": 200, "answer": { "seq": 0 } },
+        { "do": "GET /api/notes", "status": 200, "answer": { "cursor": { "$any": "number" }, "notes": { "$has": [
+          { "id": { "$kept": "note" }, "encrypted": true, "head": { "$value": ["newest", 48, 1] }, "head_seq": 0, "seq": 0, "title": "", "body": "", "tags": [], "titled": false, "private": true, "shared": false, "owner": { "$any": "text" }, "updated_by": { "$any": "text" }, "ended": { "$absent": true } },
+          { "id": { "$kept": "plain" }, "encrypted": { "$absent": true }, "head": { "$absent": true }, "head_seq": { "$absent": true }, "ended": { "$absent": true } }
+        ] } }, "keep": { "c0": "cursor" } },
+        { "do": "GET /api/notes/{note}", "status": 200, "answer": { "id": { "$kept": "note" }, "encrypted": true, "head": { "$value": ["newest", 48, 1] }, "head_seq": 0, "seq": 0, "title": "", "body": "", "tags": [], "titled": false, "private": true, "shared": false, "updated_by": { "$any": "text" } } },
+        { "do": "GET /api/notes?since={c0}", "status": 200, "answer": { "notes": [], "tombstones": [], "cursor": { "$any": "number" } } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "blob": { "$value": ["newest", 40, 2] }, "edit": true }, "status": 200, "answer": { "seq": 1 } },
+        { "do": "GET /api/notes?since={c0}", "status": 200, "answer": { "tombstones": [], "notes": [
+          { "id": { "$kept": "note" }, "encrypted": true, "head": { "$value": ["newest", 48, 1] }, "head_seq": 0, "seq": 1 }
+        ] }, "keep": { "c1": "cursor" } },
+        { "do": "POST /api/notes/{note}/encrypted", "body": { "through": 1, "head": { "$value": ["newest", 48, 9] }, "blob": { "$value": ["newest", 64, 9] } }, "status": 200, "answer": { "seq": 2 } },
+        { "do": "GET /api/notes?since={c1}", "status": 200, "answer": { "notes": [
+          { "id": { "$kept": "note" }, "encrypted": true, "head": { "$value": ["newest", 48, 9] }, "head_seq": 2, "seq": 2 }
+        ] }, "keep": { "c2": "cursor" } },
+        { "do": "GET /api/notes?since={c2}", "status": 200, "answer": { "notes": [], "tombstones": [] } },
+        { "do": "GET /api/notes/{note}", "status": 200, "answer": { "encrypted": true, "head": { "$value": ["newest", 48, 9] }, "head_seq": 2, "seq": 2 } }
+      ]
+    }
+  ]
+}

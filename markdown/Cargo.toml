@@ -1,0 +1,25 @@
+[package]
+name = "ashtwin-markdown"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "CommonMark 0.31.2 with GFM and wikilinks, parsed to a tree with source ranges"
+
+[lints]
+workspace = true
+
+[lib]
+name = "markdown"
+
+[dependencies]
+
+[dev-dependencies]
+criterion = { workspace = true }
+proptest = { workspace = true }
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[[bench]]
+name = "parse"
+harness = false

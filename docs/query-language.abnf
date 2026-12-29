@@ -1,0 +1,228 @@
+; ashtwin query language - NORMATIVE grammar
+;
+; RFC 5234 ABNF with RFC 7405 %s (case-sensitive) string literals.
+; Machine-checkable. docs/query-language.md carries the semantics;
+; docs/query-language.vectors.json pins behavior in both implementations.
+;
+; The language is REGULAR: no production is recursive, and a single
+; left-to-right pass classifies any input. Extensions must keep it
+; regular (md section 7).
+;
+; Alternatives are DISJOINT except where containment is resolved by
+; PRECEDENCE: within `body`, `reserved-q`, and `line`, the first listed
+; alternative that matches, wins. Disjointness is proved by first-token
+; case analysis in md section 3.
+
+ANY          = %x00-10FFFF        ; inputs are scalar sequences (md
+                                  ; section 2): the surrogate gap never
+                                  ; occurs in practice
+WS           = %x09 / %x0A / %x0D / %x20
+                                  ; the ONLY whitespace: HT LF CR SP.
+                                  ; U+00A0, U+FEFF, U+2028 etc. are ordinary
+                                  ; characters. Native trim() over-trims and
+                                  ; MUST NOT be used (md section 2, vectors).
+NOTWS        = %x00-08 / %x0B-0C / %x0E-1F / %x21-10FFFF
+DQ           = %x22               ; the one quote character the language has
+QCHAR        = %x00-21 / %x23-10FFFF
+                                  ; no escape sequences in v1; escaping
+                                  ; is reserved space (md section 7)
+NOTWSDQ      = %x00-08 / %x0B-0C / %x0E-1F / %x21 / %x23-10FFFF
+LINECHAR     = %x00-09 / %x0B-10FFFF
+                                  ; a line, post-split
+DIGIT        = %x30-39
+NZDIGIT      = %x31-39
+TAGCHAR      = TAGHEAD / "-"      ; the tag-name charset (md section 7)
+TAGHEAD      = %x30-3A / %x41-5A / %x5F / %x61-7A
+                                  ; what a name can start with: never
+                                  ; "-", so no name collides with "tag:-"
+LALPHA       = %x61-7A
+LF           = %x0A
+
+query        = *WS body *WS       ; equivalently: normalize (strip leading
+                                  ; and trailing WS), then match `body`
+
+body         = all-q              ; -> structured / all           [class A]
+             / untagged-q         ; -> structured / untagged      [class U]
+             / tag-q              ; -> structured / tag(name)     [class T]
+             / title-q            ; -> structured / title(needle) [class TI]
+             / text-q             ; -> structured / text(needle)  [class TX]
+             / created-q          ; -> structured / created(a,b)  [class CR]
+             / updated-q          ; -> structured / updated(a,b)  [class UP]
+             / r-multi            ; -> structured / reserved      [class R]
+             / and-q              ; -> tag conjunction            [class AND]
+             / reserved-q         ; -> structured / reserved      [class R]
+             / free-q             ; -> free text                  [class F]
+
+; r-multi, listed here rather than under reserved-q, because the ordering
+; is what excludes it from and-q's tail: ABNF cannot write the set
+; difference, so precedence carries it.
+
+all-q        = ""                 ; blank is everything (spec section 6.1 - never
+                                  ; "*", never "all:")
+
+untagged-q   = %s"tag:-"          ; exactly this, as the sole token: the
+                                  ; inbox. Pure syntax - no tag name starts
+                                  ; with "-", so no tag can collide.
+
+tag-q        = %s"tag:" tag-name  ; as the sole token. BYTE-EXACT match:
+                                  ; tags are identifiers, not prose (md section 4)
+
+tag-name     = TAGHEAD *TAGCHAR   ; A ":" after the first one is a name
+                                  ; character. The whole complement (emoji,
+                                  ; "/" hierarchy, "*" wildcards, quotes, a
+                                  ; leading dash) is r-tagval: reserved, so
+                                  ; widening the charset or claiming syntax
+                                  ; there is ADDITIVE, never breaking. Write
+                                  ; time enforces the same charset.
+
+and-q        = tag-run [ 1*WS and-tail ]
+                                  ; the notes carrying EVERY term, filtered
+                                  ; by the tail. A one-term run with no tail
+                                  ; is tag-q or untagged-q, which are
+                                  ; matched first.
+tag-run      = tag-term *( 1*WS tag-term )
+                                  ; MAXIMAL: a valid term always joins the
+                                  ; run, never starts the tail. Otherwise
+                                  ; "tag:a tag:b" would also parse as r-multi.
+tag-term     = %s"tag:" ( tag-name / "-" )
+and-tail     = NOTWS *ANY         ; the verbatim remainder, interior WS and
+                                  ; all. Its first token is not
+                                  ; claimed-op-shaped: r-multi takes those,
+                                  ; and is matched first.
+
+title-q      = %s"title:" op-val  ; case-folded CONTAINS over the title
+text-q       = %s"text:" op-val   ; case-folded CONTAINS over the body
+                                  ; (the storage column is `body`; the
+                                  ; user-facing word is `text`)
+
+op-val       = quoted-val         ; quoting admits WS in the needle
+             / bare-val
+quoted-val   = DQ 1*QCHAR DQ      ; no escapes: a needle containing DQ is
+                                  ; unaddressable in v1 (md section 7)
+bare-val     = NOTWSDQ *NOTWS     ; one token, not starting with a quote;
+                                  ; interior quotes are legal needle
+                                  ; characters ("title:a\"b")
+
+created-q    = %s"created:" time-val
+updated-q    = %s"updated:" time-val
+                                  ; time filters over the RFC 3339 stamps.
+                                  ; Byte order = time order (migration
+                                  ; 0002), so evaluation is pure string
+                                  ; comparison - no date math (md section 4).
+time-val     = time-prefix [ ".." time-prefix ]
+                                  ; one prefix, or an inclusive range -
+                                  ; each end inclusive at its own
+                                  ; granularity (md section 4)
+time-prefix  = 4DIGIT [ "-" 2DIGIT [ "-" 2DIGIT ] ]
+                                  ; Deeper precision (hours) and relative
+                                  ; forms ("7d", "today") are r-timeval:
+                                  ; reserved.
+                                  ; Semantic nonsense that fits the shape
+                                  ; ("2026-99") parses and evaluates
+                                  ; empty - the grammar checks shape, not
+                                  ; the calendar.
+
+reserved-q   = r-incomplete       ; all reserved forms evaluate EMPTY -
+             / r-trail            ; extensions may only add results to
+             / r-negated          ; them, never reinterpret (md section 1 P5)
+             / r-quoted
+             / r-tagval
+             / r-timeval
+
+claimed-op   = %s"tag:" / %s"title:" / %s"text:"
+             / %s"created:" / %s"updated:"
+                                  ; THE claimed set. r-incomplete and
+                                  ; r-negated range over it, so claiming an
+                                  ; operator reserves its whole
+                                  ; neighborhood in the same stroke.
+
+r-incomplete = claimed-op [ 1*WS *ANY ]
+                                  ; empty value - "tag:", "created:" alone
+                                  ; or as the first token; a mid-keystroke
+                                  ; state
+r-multi      = tag-run 1*WS [ "-" ] claimed-op *ANY
+                                  ; conjunction with title:, text: and the
+                                  ; time operators, negation, and wider tag
+                                  ; syntax ("tag:a tag:b/c") all
+                                  ; stay reserved. Only the FIRST tail token
+                                  ; is tested - an operator-shaped token
+                                  ; later in the tail is ordinary text, and
+                                  ; "tag:a foo title:x" is and-q.
+r-trail      = ( title-q / text-q ) 1*ANY
+             / ( created-q / updated-q ) 1*WS 1*ANY
+                                  ; title/text junk can abut a close-quote
+                                  ; ("title:\"a\"b"); time terms are bare
+                                  ; tokens, so their junk must be
+                                  ; WS-separated ("created:2026 draft");
+                                  ; in-token junk after a time prefix
+                                  ; ("created:2026-07-15T10") falls to
+                                  ; r-timeval instead
+r-negated    = "-" claimed-op *ANY
+                                  ; "-" before a CLAIMED operator: reserved
+                                  ; for negation. "-status:x" is free-q -
+                                  ; status: is unclaimed in v1, and
+                                  ; negation follows the claim.
+r-quoted     = qop DQ *QCHAR      ; opened quote, never closed - a
+                                  ; mid-keystroke state
+             / qop DQ DQ *ANY
+qop          = %s"title:" / %s"text:"
+r-tagval     = %s"tag:" 1*ANY     ; every remaining tag: form - a name
+                                  ; outside the tag charset, quotes,
+                                  ; wildcards - the additive-extension
+                                  ; space for tag syntax
+r-timeval    = ( %s"created:" / %s"updated:" ) 1*ANY
+                                  ; every remaining time form: relative
+                                  ; ("7d", "today"), deeper precision
+                                  ; ("2026-07-15T10"), malformed shapes
+                                  ; ("2026-1", "2026..")
+
+free-q       = 1*ANY              ; any normalized non-empty string not
+                                  ; matched above. ABNF cannot write set
+                                  ; difference; the `body` precedence
+                                  ; encodes it.
+
+; Operator SHAPE - not a class; delimits the reserved namespace (md section 7).
+; A first token matching op-shaped with an op-name outside `claimed-op` is
+; free-q in v1; claiming one later is a knowing breaking change.
+
+op-shaped    = op-name ":"
+op-name      = LALPHA *( LALPHA / DIGIT / "_" )
+
+; The body of a ```query fence (magic-blocks.md). Line-oriented: split on
+; LF, then classify each line, modifier before query. The fence upgrades
+; to a smart block IFF the body is WELL-FORMED:
+;   (w1) every line matches `line`     - total, since query-line is total;
+;   (w2) at most one query-line;
+;   (w3) no modifier keyword appears twice.
+; Anything else renders as the plain code block it lexically is - no
+; half-lens states. Defaults when absent: query = "" (the everything-
+; lens), limit = 50, sort = updated desc.
+
+fence-body   = line *( LF line )
+line         = blank-line         ; insignificant
+             / modifier-line      ; precedence over query-line
+             / query-line
+
+blank-line   = *WS
+modifier-line = *WS modifier *WS
+modifier     = limit-mod / sort-mod
+limit-mod    = %s"limit" 1*WS limit-val
+limit-val    = NZDIGIT *5DIGIT    ; "limit 0" doesn't match any
+                                  ; modifier, so it is a query-line - and
+                                  ; with a real query line present, (w2)
+                                  ; fails and the fence stays a code block.
+sort-mod     = %s"sort" 1*WS sort-key [ 1*WS sort-dir ]
+sort-key     = %s"updated" / %s"created" / %s"title"
+sort-dir     = %s"asc" / %s"desc"
+                                  ; direction defaults per key: updated /
+                                  ; created -> desc (newest first), title
+                                  ; -> asc (A->Z) - each key's natural
+                                  ; reading. Ordering semantics incl. the
+                                  ; k(n) tiebreak: md section 6.
+
+query-line   = *WS 1*LINECHAR *WS ; any non-blank, non-modifier line; its
+                                  ; normalized content is a `body` (section 2) -
+                                  ; total, since every string is some query.
+                                  ; NOTE: "limit 3" typed into a pane field
+                                  ; is free-q; only inside a fence does the
+                                  ; modifier reading exist.
